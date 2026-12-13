@@ -191,6 +191,7 @@
     elements.canvasHint.innerHTML = selected.hint;
     if (cropper) cropper.setDragMode(selected.dragMode);
     elements.stage.classList.toggle("is-pan-mode", tool === "hold");
+    elements.stage.classList.toggle("is-crop-mode", tool === "crop");
   }
 
   [elements.holdToolButton, elements.cropToolButton, elements.adjustToolButton].forEach(button => {
