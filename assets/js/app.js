@@ -123,7 +123,7 @@
     cropSelectionActive = true;
     updateCropButtons();
     cropper.setDragMode("crop");
-    elements.stage.classList.add("is-crop-selection-active");
+    elements.stage.classList.add("is-crop-mode");
   }
 
   function cancelCrop() {
@@ -131,7 +131,7 @@
     cropper.clear();
     cropSelectionActive = false;
     updateCropButtons();
-    elements.stage.classList.remove("is-crop-selection-active");
+    elements.stage.classList.remove("is-crop-mode");
     cropper.setDragMode("move");
   }
 
@@ -319,6 +319,9 @@
 
     const resetState = () => {
       elements.aspectRatioSelect.value = "NaN";
+      cropSelectionActive = false;
+      updateCropButtons();
+      elements.stage.classList.remove("is-crop-mode");
       flipX = 1; flipY = 1;
       resetAdjustments();
       elements.dimensionsLabel.textContent =
