@@ -41,6 +41,7 @@
           <div class="btn-group" role="group" aria-label="Editor tools">
             <button id="holdToolButton" class="btn btn-primary" type="button" data-tool="hold" aria-pressed="true"><i class="bi bi-hand-index-thumb me-2"></i>Hold</button>
             <button id="cropToolButton" class="btn btn-outline-secondary" type="button" data-tool="crop" aria-pressed="false"><i class="bi bi-crop me-2"></i>Crop</button>
+            <button id="transformToolButton" class="btn btn-outline-secondary" type="button" data-tool="transform" aria-pressed="false"><i class="bi bi-arrow-repeat me-2"></i>Transform</button>
             <button id="adjustToolButton" class="btn btn-outline-secondary" type="button" data-tool="adjust" aria-pressed="false"><i class="bi bi-sliders me-2"></i>Adjust</button>
           </div>
           <div class="vr mx-1 d-none d-sm-block"></div>
@@ -102,8 +103,10 @@
                   <button id="applyCropButton" class="btn btn-primary btn-sm d-none" type="button"><i class="bi bi-check2 me-1"></i>Apply crop</button>
                   <button id="cancelCropButton" class="btn btn-outline-secondary btn-sm d-none" type="button">Cancel</button>
                 </div>
-                <hr>
-                <h3 class="small fw-semibold mb-2">Transform</h3>
+              </section>
+
+              <section id="transformOptions" class="tool-options p-3 d-none">
+                <h3 class="small fw-semibold mb-3">Transform</h3>
                 <div class="d-grid grid-transform gap-2">
                   <button id="rotateLeftButton" class="btn btn-outline-secondary btn-sm" type="button" title="Rotate left" disabled><i class="bi bi-arrow-counterclockwise me-1"></i>Rotate left</button>
                   <button id="rotateRightButton" class="btn btn-outline-secondary btn-sm" type="button" title="Rotate right" disabled><i class="bi bi-arrow-clockwise me-1"></i>Rotate right</button>
