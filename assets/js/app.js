@@ -331,6 +331,7 @@
   [elements.cropRatioWidth, elements.cropRatioHeight].forEach(input => {
     input.addEventListener("input", () => {
       elements.aspectRatioSelect.value = "custom";
+      updateKeepRatioControl();
       if (isCropRatioValid() && cropper && cropSelectionActive) {
         cropper.setAspectRatio(getCropAspectRatio());
       }
