@@ -70,7 +70,6 @@
                 <h3 class="small fw-semibold mb-3">Crop settings</h3>
                 <label for="aspectRatioSelect" class="form-label small">Aspect ratio</label>
                 <select id="aspectRatioSelect" class="form-select form-select-sm mb-2">
-                  <option value="free">Free</option>
                   <option value="original">Original ratio</option>
                   <option value="1:1">1:1</option>
                   <option value="3:2">3:2</option>
@@ -84,7 +83,7 @@
                 <div class="row g-2 mb-2">
                   <div class="col-6">
                     <label for="cropRatioWidth" class="form-label small mb-1">Width</label>
-                    <input id="cropRatioWidth" class="form-control form-control-sm" type="number" min="0.000001" step="any" inputmode="decimal" placeholder="Width" aria-label="Crop ratio width">
+                    <input id="cropRatioWidth" class="form-control form-control-sm" type="number" min="1" step="1" inputmode="numeric" required placeholder="Width" aria-label="Crop ratio width">
                   </div>
                   <div class="col-6">
                     <label for="cropRatioHeight" class="form-label small mb-1">Height</label>
