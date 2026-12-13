@@ -7,7 +7,7 @@
     sourceImage: $("sourceImage"), stage: $("stage"), imageInfo: $("imageInfo"),
     dimensionsLabel: $("dimensionsLabel"), chooseImageButton: $("chooseImageButton"),
     holdToolButton: $("holdToolButton"), cropToolButton: $("cropToolButton"), transformToolButton: $("transformToolButton"), adjustToolButton: $("adjustToolButton"),
-    holdOptions: $("holdOptions"), cropOptions: $("cropOptions"), transformOptions: $("transformOptions"), adjustOptions: $("adjustOptions"),
+    holdOptions: $("holdOptions"), cropOptions: $("cropOptions"), cropSetupOptions: $("cropSetupOptions"), cropActionButtons: $("cropActionButtons"), transformOptions: $("transformOptions"), adjustOptions: $("adjustOptions"),
     optionsTitle: $("optionsTitle"), optionsDescription: $("optionsDescription"), canvasHint: $("canvasHint"),
     fitImageButton: $("fitImageButton"),
     replaceImageButton: $("replaceImageButton"), exportButton: $("exportButton"),
@@ -114,8 +114,8 @@
 
   function updateCropButtons() {
     elements.newCropButton.classList.toggle("d-none", cropSelectionActive);
-    elements.applyCropButton.classList.toggle("d-none", !cropSelectionActive);
-    elements.cancelCropButton.classList.toggle("d-none", !cropSelectionActive);
+    elements.cropSetupOptions.classList.toggle("d-none", !cropSelectionActive);
+    elements.cropActionButtons.classList.toggle("d-none", !cropSelectionActive);
     updateCropRatioValidity();
   }
 
