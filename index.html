@@ -71,6 +71,7 @@
                 <label for="aspectRatioSelect" class="form-label small">Aspect ratio</label>
                 <select id="aspectRatioSelect" class="form-select form-select-sm mb-2">
                   <option value="original">Original ratio</option>
+                  <option value="custom">Custom</option>
                   <option value="1:1">1:1</option>
                   <option value="3:2">3:2</option>
                   <option value="2:3">2:3</option>
@@ -78,7 +79,6 @@
                   <option value="3:4">3:4</option>
                   <option value="16:9">16:9</option>
                   <option value="9:16">9:16</option>
-                  <option value="custom">Custom</option>
                 </select>
                 <div class="row g-2 mb-2">
                   <div class="col-6">
@@ -89,6 +89,10 @@
                     <label for="cropRatioHeight" class="form-label small mb-1">Height</label>
                     <input id="cropRatioHeight" class="form-control form-control-sm" type="number" min="1" step="1" inputmode="numeric" required placeholder="Height" aria-label="Crop ratio height">
                   </div>
+                </div>
+                <div class="form-check form-check-sm mb-3">
+                  <input id="keepCropRatio" class="form-check-input" type="checkbox" checked disabled>
+                  <label class="form-check-label small" for="keepCropRatio">Keep ratio</label>
                 </div>
                 <div class="d-flex gap-2 mb-3">
                   <button id="resetCropRatioButton" class="btn btn-outline-secondary btn-sm flex-fill" type="button">Reset</button>
