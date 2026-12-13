@@ -17,10 +17,7 @@
       <span class="navbar-brand mb-0 d-flex align-items-center gap-2 fw-semibold">
         <span class="brand-icon"><i class="bi bi-image"></i></span> Image Editor
       </span>
-      <div class="d-flex align-items-center gap-2">
-        <button id="resetAllButton" class="btn btn-outline-secondary btn-sm" type="button" disabled><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>
-        <button id="exportButton" class="btn btn-primary btn-sm" type="button" disabled><i class="bi bi-download me-1"></i>Export</button>
-      </div>
+      <span class="small text-body-secondary">Edit images in your browser</span>
     </nav>
   </header>
 
@@ -28,8 +25,8 @@
     <section class="editor-shell flex-grow-1 d-flex flex-column">
       <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <div>
-          <h1 class="h4 mb-1">Edit your image</h1>
-          <p class="text-body-secondary mb-0 small">Crop, fine-tune and export. Your image stays on your device.</p>
+          <h1 class="h4 mb-1">Image Editor</h1>
+          <p class="text-body-secondary mb-0 small">Crop, adjust and export your image. Everything stays on your device.</p>
         </div>
         <div id="imageInfo" class="small text-body-secondary" aria-live="polite"></div>
       </div>
@@ -43,37 +40,38 @@
         <input id="fileInput" class="visually-hidden" type="file" accept="image/*">
       </div>
 
-      <div id="workspace" class="row g-3 d-none flex-grow-1">
-        <div class="col-12 col-lg-9">
-          <div class="canvas-panel h-100 d-flex flex-column">
-            <div class="canvas-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 border-bottom">
-              <div class="btn-group btn-group-sm" role="group" aria-label="Crop actions">
-                <button id="rotateLeftButton" class="btn btn-outline-secondary" type="button" title="Rotate left" disabled><i class="bi bi-arrow-counterclockwise"></i></button>
-                <button id="rotateRightButton" class="btn btn-outline-secondary" type="button" title="Rotate right" disabled><i class="bi bi-arrow-clockwise"></i></button>
-                <button id="flipHorizontalButton" class="btn btn-outline-secondary" type="button" title="Flip horizontally" disabled><i class="bi bi-symmetry-vertical"></i></button>
-                <button id="flipVerticalButton" class="btn btn-outline-secondary" type="button" title="Flip vertically" disabled><i class="bi bi-symmetry-horizontal"></i></button>
-              </div>
-              <button id="replaceImageButton" class="btn btn-sm btn-outline-secondary" type="button"><i class="bi bi-image me-1"></i>Replace image</button>
-            </div>
-            <div id="stage" class="image-stage flex-grow-1">
-              <img id="sourceImage" alt="Image being edited">
-            </div>
-            <div class="canvas-footer d-flex flex-wrap justify-content-between gap-2 px-3 py-2 border-top small text-body-secondary">
-              <span><i class="bi bi-arrows-move me-1"></i>Drag to reposition · Use handles to crop</span>
-              <span id="dimensionsLabel"></span>
-            </div>
+      <div id="workspace" class="d-none flex-grow-1 flex-column">
+        <div class="editor-toolbar d-flex flex-wrap align-items-center gap-2 p-2 mb-3">
+          <div class="btn-group" role="group" aria-label="Editor tools">
+            <button id="holdToolButton" class="btn btn-primary" type="button" data-tool="hold" aria-pressed="true"><i class="bi bi-hand-index-thumb me-2"></i>Hold</button>
+            <button id="cropToolButton" class="btn btn-outline-secondary" type="button" data-tool="crop" aria-pressed="false"><i class="bi bi-crop me-2"></i>Crop</button>
+            <button id="adjustToolButton" class="btn btn-outline-secondary" type="button" data-tool="adjust" aria-pressed="false"><i class="bi bi-sliders me-2"></i>Adjust</button>
           </div>
+          <div class="vr mx-1 d-none d-sm-block"></div>
+          <button id="replaceImageButton" class="btn btn-outline-secondary" type="button"><i class="bi bi-image me-1"></i>Replace</button>
+          <button id="resetAllButton" class="btn btn-outline-secondary ms-auto" type="button" disabled><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>
+          <button id="exportButton" class="btn btn-primary" type="button" disabled><i class="bi bi-download me-1"></i>Export</button>
         </div>
 
-        <div class="col-12 col-lg-3">
-          <div class="tools-panel h-100">
-            <ul class="nav nav-pills nav-fill p-2 border-bottom" role="tablist">
-              <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#cropTab" type="button" role="tab"><i class="bi bi-crop me-1"></i>Crop</button></li>
-              <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#adjustTab" type="button" role="tab"><i class="bi bi-sliders me-1"></i>Adjust</button></li>
-            </ul>
-            <div class="tab-content p-3">
-              <section id="cropTab" class="tab-pane fade show active" role="tabpanel">
-                <h2 class="h6 mb-3">Crop image</h2>
+        <div class="workspace-row row g-3 flex-grow-1">
+          <aside class="col-12 col-lg-3">
+            <div class="tools-panel h-100">
+              <div class="tools-heading p-3 border-bottom">
+                <h2 id="optionsTitle" class="h6 mb-1">Hold</h2>
+                <p id="optionsDescription" class="small text-body-secondary mb-0">Drag the image to move around the canvas.</p>
+              </div>
+
+              <section id="holdOptions" class="tool-options p-3">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                  <i class="bi bi-hand-index-thumb fs-5 text-primary"></i>
+                  <span class="small fw-semibold">Pan image</span>
+                </div>
+                <p class="small text-body-secondary">Drag inside the preview to move the image. Use your mouse wheel or trackpad to zoom.</p>
+                <button id="fitImageButton" class="btn btn-outline-secondary btn-sm w-100" type="button">Fit image to view</button>
+              </section>
+
+              <section id="cropOptions" class="tool-options p-3 d-none">
+                <h3 class="small fw-semibold mb-3">Crop settings</h3>
                 <label for="aspectRatioSelect" class="form-label small">Aspect ratio</label>
                 <select id="aspectRatioSelect" class="form-select form-select-sm mb-3">
                   <option value="NaN">Free</option>
@@ -85,15 +83,23 @@
                   <option value="0.6666666667">2:3</option>
                   <option value="2.3333333333">21:9</option>
                 </select>
-                <div class="d-grid gap-2">
+                <div class="d-grid gap-2 mb-3">
                   <button id="applyCropButton" class="btn btn-primary btn-sm" type="button"><i class="bi bi-check2 me-1"></i>Apply crop</button>
                   <button id="clearCropButton" class="btn btn-outline-secondary btn-sm" type="button">Reset crop area</button>
                 </div>
-                <p class="form-text mt-3 mb-0">Choose Free to crop to any shape, or select a preset to lock the crop ratio.</p>
+                <hr>
+                <h3 class="small fw-semibold mb-2">Transform</h3>
+                <div class="d-grid grid-transform gap-2">
+                  <button id="rotateLeftButton" class="btn btn-outline-secondary btn-sm" type="button" title="Rotate left" disabled><i class="bi bi-arrow-counterclockwise me-1"></i>Rotate left</button>
+                  <button id="rotateRightButton" class="btn btn-outline-secondary btn-sm" type="button" title="Rotate right" disabled><i class="bi bi-arrow-clockwise me-1"></i>Rotate right</button>
+                  <button id="flipHorizontalButton" class="btn btn-outline-secondary btn-sm" type="button" title="Flip horizontally" disabled><i class="bi bi-symmetry-vertical me-1"></i>Flip H</button>
+                  <button id="flipVerticalButton" class="btn btn-outline-secondary btn-sm" type="button" title="Flip vertically" disabled><i class="bi bi-symmetry-horizontal me-1"></i>Flip V</button>
+                </div>
               </section>
-              <section id="adjustTab" class="tab-pane fade" role="tabpanel">
+
+              <section id="adjustOptions" class="tool-options p-3 d-none">
                 <div class="d-flex align-items-center justify-content-between mb-3">
-                  <h2 class="h6 mb-0">Adjust image</h2>
+                  <h3 class="small fw-semibold mb-0">Adjustments</h3>
                   <button id="resetAdjustButton" class="btn btn-link btn-sm p-0 text-decoration-none" type="button">Reset</button>
                 </div>
                 <div class="adjust-control">
@@ -121,6 +127,18 @@
                   <input id="blurRange" class="form-range" type="range" min="0" max="10" step="0.1" value="0">
                 </div>
               </section>
+            </div>
+          </aside>
+
+          <div class="col-12 col-lg-9">
+            <div class="canvas-panel h-100 d-flex flex-column">
+              <div id="stage" class="image-stage flex-grow-1">
+                <img id="sourceImage" alt="Image being edited">
+              </div>
+              <div class="canvas-footer d-flex flex-wrap justify-content-between gap-2 px-3 py-2 border-top small text-body-secondary">
+                <span id="canvasHint"><i class="bi bi-hand-index-thumb me-1"></i>Hold and drag to pan · Scroll to zoom</span>
+                <span id="dimensionsLabel"></span>
+              </div>
             </div>
           </div>
         </div>
