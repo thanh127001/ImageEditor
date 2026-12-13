@@ -295,7 +295,6 @@
       resetAdjustments();
       elements.dimensionsLabel.textContent =
         elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
-      initializeCropper();
       showToast("Edits have been reset.");
     };
 
@@ -306,6 +305,7 @@
         URL.revokeObjectURL(appliedPreviewUrl);
         previewObjectUrl = null;
         resetState();
+        initializeCropper();
       };
       elements.sourceImage.src = objectUrl;
       return;
@@ -314,6 +314,7 @@
     cropper.reset();
     cropper.setAspectRatio(NaN);
     resetState();
+    setActiveTool("hold");
   });
 
   const exportModal = new bootstrap.Modal(elements.exportModal);
