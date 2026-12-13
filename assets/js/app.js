@@ -1,0 +1,264 @@
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const elements = {
+    fileInput: $("fileInput"), uploadPanel: $("uploadPanel"), workspace: $("workspace"),
+    sourceImage: $("sourceImage"), stage: $("stage"), imageInfo: $("imageInfo"),
+    dimensionsLabel: $("dimensionsLabel"), chooseImageButton: $("chooseImageButton"),
+    replaceImageButton: $("replaceImageButton"), exportButton: $("exportButton"),
+    resetAllButton: $("resetAllButton"), aspectRatioSelect: $("aspectRatioSelect"),
+    applyCropButton: $("applyCropButton"), clearCropButton: $("clearCropButton"),
+    rotateLeftButton: $("rotateLeftButton"), rotateRightButton: $("rotateRightButton"),
+    flipHorizontalButton: $("flipHorizontalButton"), flipVerticalButton: $("flipVerticalButton"),
+    resetAdjustButton: $("resetAdjustButton"), exportModal: $("exportModal"),
+    formatSelect: $("formatSelect"), qualityRange: $("qualityRange"),
+    qualityValue: $("qualityValue"), qualityGroup: $("qualityGroup"),
+    fileNameInput: $("fileNameInput"), downloadButton: $("downloadButton"),
+    exportNotice: $("exportNotice")
+  };
+
+  const adjustmentDefaults = { brightness:100, contrast:100, saturation:100, grayscale:0, sepia:0, blur:0 };
+  let adjustments = { ...adjustmentDefaults };
+  let cropper = null;
+  let originalFileName = "image";
+  let objectUrl = null;
+  let flipX = 1;
+  let flipY = 1;
+  let currentImage = null;
+
+  const adjustmentConfig = [
+    ["brightness", "brightnessRange", "brightnessValue", "%"],
+    ["contrast", "contrastRange", "contrastValue", "%"],
+    ["saturation", "saturationRange", "saturationValue", "%"],
+    ["grayscale", "grayscaleRange", "grayscaleValue", "%"],
+    ["sepia", "sepiaRange", "sepiaValue", "%"],
+    ["blur", "blurRange", "blurValue", "px"]
+  ];
+
+  function showToast(message, type = "success") {
+    const toast = document.createElement("div");
+    toast.className = "toast align-items-center text-bg-" + type + " border-0";
+    toast.role = "status";
+    toast.innerHTML = '<div class="d-flex"><div class="toast-body"></div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div>';
+    toast.querySelector(".toast-body").textContent = message;
+    $("toastContainer").append(toast);
+    const instance = new bootstrap.Toast(toast, { delay: 3200 });
+    toast.addEventListener("hidden.bs.toast", () => toast.remove());
+    instance.show();
+  }
+
+  function setEditorEnabled(enabled) {
+    [elements.exportButton, elements.resetAllButton, elements.rotateLeftButton,
+      elements.rotateRightButton, elements.flipHorizontalButton, elements.flipVerticalButton,
+      elements.applyCropButton, elements.clearCropButton].forEach(button => button.disabled = !enabled);
+  }
+
+  function loadImage(file) {
+    if (!file || !file.type.startsWith("image/")) {
+      showToast("Please choose a valid image file.", "warning");
+      return;
+    }
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    if (cropper) { cropper.destroy(); cropper = null; }
+    objectUrl = URL.createObjectURL(file);
+    currentImage = file;
+    originalFileName = file.name.replace(/\.[^.]+$/, "") || "image";
+    elements.sourceImage.onload = () => {
+      elements.uploadPanel.classList.add("d-none");
+      elements.workspace.classList.remove("d-none");
+      const width = elements.sourceImage.naturalWidth;
+      const height = elements.sourceImage.naturalHeight;
+      elements.imageInfo.textContent = file.name + " · " + formatBytes(file.size);
+      elements.dimensionsLabel.textContent = width + " × " + height + " px";
+      elements.fileNameInput.value = originalFileName + "-edited";
+      adjustments = { ...adjustmentDefaults };
+      updateAdjustmentControls();
+      flipX = 1; flipY = 1;
+      cropper = new Cropper(elements.sourceImage, {
+        viewMode: 1, dragMode: "move", autoCropArea: 0.9,
+        responsive: true, restore: false, background: false,
+        guides: true, center: true, highlight: true, movable: true,
+        zoomable: true, rotatable: true, scalable: true,
+        checkOrientation: true
+      });
+      setEditorEnabled(true);
+    };
+    elements.sourceImage.onerror = () => showToast("This image could not be opened by your browser.", "danger");
+    elements.sourceImage.src = objectUrl;
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  function filterString() {
+    return [
+      "brightness(" + adjustments.brightness + "%)",
+      "contrast(" + adjustments.contrast + "%)",
+      "saturate(" + adjustments.saturation + "%)",
+      "grayscale(" + adjustments.grayscale + "%)",
+      "sepia(" + adjustments.sepia + "%)",
+      "blur(" + adjustments.blur + "px)"
+    ].join(" ");
+  }
+
+  function applyPreviewFilters() {
+    elements.sourceImage.style.filter = filterString();
+  }
+
+  function updateAdjustmentControls() {
+    adjustmentConfig.forEach(([key, inputId, outputId, unit]) => {
+      $(inputId).value = adjustments[key];
+      $(outputId).value = adjustments[key] + unit;
+      $(outputId).textContent = adjustments[key] + unit;
+    });
+    applyPreviewFilters();
+  }
+
+  function resetAdjustments() {
+    adjustments = { ...adjustmentDefaults };
+    updateAdjustmentControls();
+  }
+
+  function getCroppedCanvas() {
+    if (!cropper) throw new Error("Load an image before exporting.");
+    const canvas = cropper.getCroppedCanvas({
+      imageSmoothingEnabled: true,
+      imageSmoothingQuality: "high",
+      maxWidth: 16384,
+      maxHeight: 16384
+    });
+    if (!canvas) throw new Error("Could not create the edited image.");
+    const output = document.createElement("canvas");
+    output.width = canvas.width;
+    output.height = canvas.height;
+    const context = output.getContext("2d");
+    context.filter = filterString();
+    context.drawImage(canvas, 0, 0);
+    context.filter = "none";
+    return output;
+  }
+
+  elements.chooseImageButton.addEventListener("click", () => elements.fileInput.click());
+  elements.replaceImageButton.addEventListener("click", () => elements.fileInput.click());
+  elements.fileInput.addEventListener("change", event => {
+    const file = event.target.files && event.target.files[0];
+    if (file) loadImage(file);
+    event.target.value = "";
+  });
+
+  ["dragenter", "dragover"].forEach(name => elements.uploadPanel.addEventListener(name, event => {
+    event.preventDefault(); elements.uploadPanel.classList.add("is-dragover");
+  }));
+  ["dragleave", "drop"].forEach(name => elements.uploadPanel.addEventListener(name, event => {
+    event.preventDefault(); elements.uploadPanel.classList.remove("is-dragover");
+  }));
+  elements.uploadPanel.addEventListener("drop", event => {
+    const file = event.dataTransfer.files && event.dataTransfer.files[0];
+    if (file) loadImage(file);
+  });
+
+  elements.aspectRatioSelect.addEventListener("change", () => {
+    if (!cropper) return;
+    const ratio = Number(elements.aspectRatioSelect.value);
+    cropper.setAspectRatio(Number.isNaN(ratio) ? NaN : ratio);
+  });
+  elements.rotateLeftButton.addEventListener("click", () => cropper && cropper.rotate(-90));
+  elements.rotateRightButton.addEventListener("click", () => cropper && cropper.rotate(90));
+  elements.flipHorizontalButton.addEventListener("click", () => {
+    if (!cropper) return; flipX *= -1; cropper.scaleX(flipX);
+  });
+  elements.flipVerticalButton.addEventListener("click", () => {
+    if (!cropper) return; flipY *= -1; cropper.scaleY(flipY);
+  });
+  elements.clearCropButton.addEventListener("click", () => {
+    if (!cropper) return;
+    cropper.reset();
+    cropper.setAspectRatio(Number(elements.aspectRatioSelect.value));
+    flipX = 1; flipY = 1;
+  });
+  elements.applyCropButton.addEventListener("click", () => {
+    if (!cropper) return;
+    const data = cropper.getData(true);
+    const width = Math.round(data.width);
+    const height = Math.round(data.height);
+    elements.dimensionsLabel.textContent = width + " × " + height + " px (crop area)";
+    showToast("Crop area selected. The crop is applied when you export.");
+  });
+
+  adjustmentConfig.forEach(([key, inputId, outputId, unit]) => {
+    $(inputId).addEventListener("input", event => {
+      adjustments[key] = Number(event.target.value);
+      $(outputId).textContent = adjustments[key] + unit;
+      applyPreviewFilters();
+    });
+  });
+  elements.resetAdjustButton.addEventListener("click", resetAdjustments);
+
+  elements.resetAllButton.addEventListener("click", () => {
+    if (!cropper) return;
+    cropper.reset();
+    elements.aspectRatioSelect.value = "NaN";
+    cropper.setAspectRatio(NaN);
+    flipX = 1; flipY = 1;
+    resetAdjustments();
+    elements.dimensionsLabel.textContent = elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
+    showToast("Edits have been reset.");
+  });
+
+  const exportModal = new bootstrap.Modal(elements.exportModal);
+  elements.exportButton.addEventListener("click", () => {
+    if (!cropper) return;
+    updateQualityVisibility();
+    elements.exportNotice.textContent = "";
+    exportModal.show();
+  });
+  function updateQualityVisibility() {
+    const format = elements.formatSelect.value;
+    elements.qualityGroup.classList.toggle("d-none", format === "image/png");
+  }
+  elements.formatSelect.addEventListener("change", updateQualityVisibility);
+  elements.qualityRange.addEventListener("input", () => {
+    elements.qualityValue.textContent = elements.qualityRange.value + "%";
+  });
+
+  elements.downloadButton.addEventListener("click", () => {
+    try {
+      const format = elements.formatSelect.value;
+      const quality = Number(elements.qualityRange.value) / 100;
+      const canvas = getCroppedCanvas();
+      canvas.toBlob(blob => {
+        if (!blob) {
+          showToast("Export failed. Try another format or a smaller image.", "danger");
+          return;
+        }
+        let extension = format.split("/")[1];
+        let actualBlob = blob;
+        if (blob.type !== format) {
+          extension = "png";
+          elements.exportNotice.textContent = "This browser does not support the selected format. The image was exported as PNG instead.";
+        }
+        const name = (elements.fileNameInput.value.trim() || "edited-image").replace(/[\\/:*?"<>|]+/g, "-");
+        const url = URL.createObjectURL(actualBlob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = name + "." + extension;
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Image exported successfully.");
+      }, format, format === "image/png" ? undefined : quality);
+    } catch (error) {
+      console.error(error);
+      showToast(error.message || "Could not export this image.", "danger");
+    }
+  });
+
+  window.addEventListener("beforeunload", () => {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  });
+})();
