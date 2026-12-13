@@ -214,6 +214,9 @@
       crop: { button: elements.cropToolButton, panel: elements.cropOptions, title: "Crop", description: "Choose a crop ratio and adjust the crop frame. You can also drag the image to reposition it.", hint: '<i class="bi bi-crop me-1"></i>Drag the crop frame to resize or move it · Drag outside the frame to pan' },
       adjust: { button: elements.adjustToolButton, panel: elements.adjustOptions, title: "Adjust", description: "Fine-tune the image appearance. You can drag the image to reposition it at any time.", hint: '<i class="bi bi-hand-index-thumb me-1"></i>Click and drag to pan · Adjustments are previewed live' }
     };
+    if (tool !== "crop" && cropSelectionActive) {
+      cancelCrop();
+    }
     Object.entries(tools).forEach(([key, item]) => {
       const active = key === tool;
       item.button.classList.toggle("btn-primary", active);
