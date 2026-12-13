@@ -122,7 +122,7 @@
     cropper.crop();
     cropSelectionActive = true;
     updateCropButtons();
-    cropper.setDragMode("crop");
+    cropper.setDragMode("move");
     elements.stage.classList.add("is-crop-mode");
   }
 
@@ -210,9 +210,9 @@
 
   function setActiveTool(tool) {
     const tools = {
-      hold: { button: elements.holdToolButton, panel: elements.holdOptions, title: "Hold", description: "Drag to pan around the image.", hint: '<i class="bi bi-hand-index-thumb me-1"></i>Drag to pan · Scroll to zoom', dragMode: "move" },
-      crop: { button: elements.cropToolButton, panel: elements.cropOptions, title: "Crop", description: "Choose a crop ratio and adjust the crop frame.", hint: '<i class="bi bi-crop me-1"></i>Drag the crop frame and its handles', dragMode: "crop" },
-      adjust: { button: elements.adjustToolButton, panel: elements.adjustOptions, title: "Adjust", description: "Fine-tune the image appearance.", hint: '<i class="bi bi-sliders me-1"></i>Adjustments are previewed live', dragMode: "move" }
+      hold: { button: elements.holdToolButton, panel: elements.holdOptions, title: "Hold", description: "Click and hold the image, then drag to move around the canvas.", hint: '<i class="bi bi-hand-index-thumb me-1"></i>Click and drag to pan · Scroll to zoom' },
+      crop: { button: elements.cropToolButton, panel: elements.cropOptions, title: "Crop", description: "Choose a crop ratio and adjust the crop frame. You can also drag the image to reposition it.", hint: '<i class="bi bi-crop me-1"></i>Drag the crop frame to resize or move it · Drag outside the frame to pan' },
+      adjust: { button: elements.adjustToolButton, panel: elements.adjustOptions, title: "Adjust", description: "Fine-tune the image appearance. You can drag the image to reposition it at any time.", hint: '<i class="bi bi-hand-index-thumb me-1"></i>Click and drag to pan · Adjustments are previewed live' }
     };
     Object.entries(tools).forEach(([key, item]) => {
       const active = key === tool;
@@ -225,7 +225,7 @@
     elements.optionsTitle.textContent = selected.title;
     elements.optionsDescription.textContent = selected.description;
     elements.canvasHint.innerHTML = selected.hint;
-    if (cropper) cropper.setDragMode(tool === "crop" && cropSelectionActive ? "crop" : "move");
+    if (cropper) cropper.setDragMode("move");
     elements.stage.classList.toggle("is-pan-mode", tool === "hold");
     elements.stage.classList.toggle("is-crop-mode", tool === "crop" && cropSelectionActive);
   }
