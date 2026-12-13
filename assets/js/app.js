@@ -12,7 +12,7 @@
     fitImageButton: $("fitImageButton"),
     replaceImageButton: $("replaceImageButton"), exportButton: $("exportButton"),
     resetAllButton: $("resetAllButton"), aspectRatioSelect: $("aspectRatioSelect"),
-    cropRatioWidth: $("cropRatioWidth"), cropRatioHeight: $("cropRatioHeight"),
+    cropRatioWidth: $("cropRatioWidth"), cropRatioHeight: $("cropRatioHeight"), keepCropRatio: $("keepCropRatio"),
     resetCropRatioButton: $("resetCropRatioButton"), switchCropRatioButton: $("switchCropRatioButton"),
     newCropButton: $("newCropButton"), applyCropButton: $("applyCropButton"), cancelCropButton: $("cancelCropButton"),
     rotateLeftButton: $("rotateLeftButton"), rotateRightButton: $("rotateRightButton"),
@@ -128,8 +128,23 @@
   }
 
   function getCropAspectRatio() {
-    if (!isCropRatioValid()) return NaN;
+    if (!elements.keepCropRatio.checked || !isCropRatioValid()) return NaN;
     return Number(elements.cropRatioWidth.value) / Number(elements.cropRatioHeight.value);
+  }
+
+  function updateKeepRatioControl() {
+    const isCustom = elements.aspectRatioSelect.value === "custom";
+    elements.keepCropRatio.disabled = !isCustom;
+    if (!isCustom) elements.keepCropRatio.checked = true;
+  }
+
+  function getGreatestCommonDivisor(a, b) {
+    while (b !== 0) {
+      const remainder = a % b;
+      a = b;
+      b = remainder;
+    }
+    return a;
   }
 
   function updateCropRatioValidity() {
@@ -142,18 +157,21 @@
     return valid;
   }
 
-  function setCropRatio(width, height, preset = "custom") {
+  function setCropRatio(width, height, preset = "custom", keepRatio = true) {
     elements.cropRatioWidth.value = width == null ? "" : String(width);
     elements.cropRatioHeight.value = height == null ? "" : String(height);
     elements.aspectRatioSelect.value = preset;
-    if (cropper && cropSelectionActive && isCropRatioValid()) {
-      cropper.setAspectRatio(getCropAspectRatio());
-    }
+    elements.keepCropRatio.checked = keepRatio;
+    updateKeepRatioControl();
+    if (cropper && cropSelectionActive) cropper.setAspectRatio(getCropAspectRatio());
     updateCropRatioValidity();
   }
 
   function resetCropRatio() {
-    setCropRatio(elements.sourceImage.naturalWidth, elements.sourceImage.naturalHeight, "original");
+    const width = elements.sourceImage.naturalWidth;
+    const height = elements.sourceImage.naturalHeight;
+    const divisor = getGreatestCommonDivisor(width, height);
+    setCropRatio(width / divisor, height / divisor, "original");
   }
 
   function startNewCrop() {
@@ -304,6 +322,9 @@
     } else if (presets[preset]) {
       setCropRatio(...presets[preset], preset);
     } else if (preset === "custom") {
+      elements.keepCropRatio.checked = true;
+      updateKeepRatioControl();
+      if (cropper && cropSelectionActive) cropper.setAspectRatio(getCropAspectRatio());
       updateCropRatioValidity();
     }
   });
@@ -326,11 +347,14 @@
       updateCropRatioValidity();
     });
   });
+  elements.keepCropRatio.addEventListener("change", () => {
+    if (cropper && cropSelectionActive) cropper.setAspectRatio(getCropAspectRatio());
+  });
   elements.resetCropRatioButton.addEventListener("click", resetCropRatio);
   elements.switchCropRatioButton.addEventListener("click", () => {
     const width = elements.cropRatioWidth.value;
     const height = elements.cropRatioHeight.value;
-    setCropRatio(height, width, "custom");
+    setCropRatio(height, width, "custom", elements.keepCropRatio.checked);
   });
   elements.newCropButton.addEventListener("click", startNewCrop);
   elements.cancelCropButton.addEventListener("click", cancelCrop);
