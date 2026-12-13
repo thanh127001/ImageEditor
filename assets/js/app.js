@@ -12,7 +12,7 @@
     fitImageButton: $("fitImageButton"),
     replaceImageButton: $("replaceImageButton"), exportButton: $("exportButton"),
     resetAllButton: $("resetAllButton"), aspectRatioSelect: $("aspectRatioSelect"),
-    applyCropButton: $("applyCropButton"), clearCropButton: $("clearCropButton"),
+    newCropButton: $("newCropButton"), applyCropButton: $("applyCropButton"), cancelCropButton: $("cancelCropButton"),
     rotateLeftButton: $("rotateLeftButton"), rotateRightButton: $("rotateRightButton"),
     flipHorizontalButton: $("flipHorizontalButton"), flipVerticalButton: $("flipVerticalButton"),
     resetAdjustButton: $("resetAdjustButton"), exportModal: $("exportModal"),
@@ -28,6 +28,7 @@
   let originalFileName = "image";
   let objectUrl = null;
   let previewObjectUrl = null;
+  let cropSelectionActive = false;
   let flipX = 1;
   let flipY = 1;
   let currentImage = null;
@@ -56,7 +57,7 @@
   function setEditorEnabled(enabled) {
     [elements.exportButton, elements.resetAllButton, elements.rotateLeftButton,
       elements.rotateRightButton, elements.flipHorizontalButton, elements.flipVerticalButton,
-      elements.applyCropButton, elements.clearCropButton].forEach(button => button.disabled = !enabled);
+      elements.newCropButton, elements.applyCropButton, elements.cancelCropButton].forEach(button => button.disabled = !enabled);
   }
 
   function loadImage(file) {
@@ -95,15 +96,43 @@
 
   function initializeCropper() {
     cropper = new Cropper(elements.sourceImage, {
-      viewMode: 1, dragMode: "move", autoCropArea: 0.9,
+      viewMode: 1, dragMode: "move", autoCrop: false,
       responsive: true, restore: false, background: false,
       guides: true, center: true, highlight: true, movable: true,
       zoomable: true, rotatable: true, scalable: true,
       checkOrientation: true
     });
+    cropSelectionActive = false;
+    updateCropButtons();
     applyPreviewFilters();
     setEditorEnabled(true);
     setActiveTool("hold");
+  }
+
+  function updateCropButtons() {
+    elements.newCropButton.classList.toggle("d-none", cropSelectionActive);
+    elements.applyCropButton.classList.toggle("d-none", !cropSelectionActive);
+    elements.cancelCropButton.classList.toggle("d-none", !cropSelectionActive);
+  }
+
+  function startNewCrop() {
+    if (!cropper || cropSelectionActive) return;
+    const ratio = Number(elements.aspectRatioSelect.value);
+    cropper.setAspectRatio(Number.isNaN(ratio) ? NaN : ratio);
+    cropper.crop();
+    cropSelectionActive = true;
+    updateCropButtons();
+    cropper.setDragMode("crop");
+    elements.stage.classList.add("is-crop-selection-active");
+  }
+
+  function cancelCrop() {
+    if (!cropper || !cropSelectionActive) return;
+    cropper.clear();
+    cropSelectionActive = false;
+    updateCropButtons();
+    elements.stage.classList.remove("is-crop-selection-active");
+    cropper.setDragMode("move");
   }
 
   function filterString() {
@@ -196,9 +225,9 @@
     elements.optionsTitle.textContent = selected.title;
     elements.optionsDescription.textContent = selected.description;
     elements.canvasHint.innerHTML = selected.hint;
-    if (cropper) cropper.setDragMode(selected.dragMode);
+    if (cropper) cropper.setDragMode(tool === "crop" && cropSelectionActive ? "crop" : "move");
     elements.stage.classList.toggle("is-pan-mode", tool === "hold");
-    elements.stage.classList.toggle("is-crop-mode", tool === "crop");
+    elements.stage.classList.toggle("is-crop-mode", tool === "crop" && cropSelectionActive);
   }
 
   [elements.holdToolButton, elements.cropToolButton, elements.adjustToolButton].forEach(button => {
@@ -209,10 +238,12 @@
   });
 
   elements.aspectRatioSelect.addEventListener("change", () => {
-    if (!cropper) return;
+    if (!cropper || !cropSelectionActive) return;
     const ratio = Number(elements.aspectRatioSelect.value);
     cropper.setAspectRatio(Number.isNaN(ratio) ? NaN : ratio);
   });
+  elements.newCropButton.addEventListener("click", startNewCrop);
+  elements.cancelCropButton.addEventListener("click", cancelCrop);
   elements.rotateLeftButton.addEventListener("click", () => cropper && cropper.rotate(-90));
   elements.rotateRightButton.addEventListener("click", () => cropper && cropper.rotate(90));
   elements.flipHorizontalButton.addEventListener("click", () => {
@@ -221,14 +252,8 @@
   elements.flipVerticalButton.addEventListener("click", () => {
     if (!cropper) return; flipY *= -1; cropper.scaleY(flipY);
   });
-  elements.clearCropButton.addEventListener("click", () => {
-    if (!cropper) return;
-    cropper.reset();
-    cropper.setAspectRatio(Number(elements.aspectRatioSelect.value));
-    flipX = 1; flipY = 1;
-  });
   elements.applyCropButton.addEventListener("click", () => {
-    if (!cropper) return;
+    if (!cropper || !cropSelectionActive) return;
 
     let canvas;
     try {
@@ -266,10 +291,13 @@
         elements.dimensionsLabel.textContent =
           elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
         initializeCropper();
+        setActiveTool("crop");
         showToast("Crop applied to the preview.");
       };
       elements.sourceImage.onerror = () => {
         URL.revokeObjectURL(nextPreviewUrl);
+        cropSelectionActive = true;
+        updateCropButtons();
         elements.applyCropButton.disabled = false;
         showToast("Could not load the cropped image preview.", "danger");
       };
