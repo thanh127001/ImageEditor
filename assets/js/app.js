@@ -6,6 +6,10 @@
     fileInput: $("fileInput"), uploadPanel: $("uploadPanel"), workspace: $("workspace"),
     sourceImage: $("sourceImage"), stage: $("stage"), imageInfo: $("imageInfo"),
     dimensionsLabel: $("dimensionsLabel"), chooseImageButton: $("chooseImageButton"),
+    holdToolButton: $("holdToolButton"), cropToolButton: $("cropToolButton"), adjustToolButton: $("adjustToolButton"),
+    holdOptions: $("holdOptions"), cropOptions: $("cropOptions"), adjustOptions: $("adjustOptions"),
+    optionsTitle: $("optionsTitle"), optionsDescription: $("optionsDescription"), canvasHint: $("canvasHint"),
+    fitImageButton: $("fitImageButton"),
     replaceImageButton: $("replaceImageButton"), exportButton: $("exportButton"),
     resetAllButton: $("resetAllButton"), aspectRatioSelect: $("aspectRatioSelect"),
     applyCropButton: $("applyCropButton"), clearCropButton: $("clearCropButton"),
@@ -83,6 +87,7 @@
         checkOrientation: true
       });
       setEditorEnabled(true);
+      setActiveTool("hold");
     };
     elements.sourceImage.onerror = () => showToast("This image could not be opened by your browser.", "danger");
     elements.sourceImage.src = objectUrl;
@@ -165,6 +170,34 @@
   elements.uploadPanel.addEventListener("drop", event => {
     const file = event.dataTransfer.files && event.dataTransfer.files[0];
     if (file) loadImage(file);
+  });
+
+  function setActiveTool(tool) {
+    const tools = {
+      hold: { button: elements.holdToolButton, panel: elements.holdOptions, title: "Hold", description: "Drag to pan around the image.", hint: '<i class="bi bi-hand-index-thumb me-1"></i>Drag to pan · Scroll to zoom', dragMode: "move" },
+      crop: { button: elements.cropToolButton, panel: elements.cropOptions, title: "Crop", description: "Choose a crop ratio and adjust the crop frame.", hint: '<i class="bi bi-crop me-1"></i>Drag the crop frame and its handles', dragMode: "crop" },
+      adjust: { button: elements.adjustToolButton, panel: elements.adjustOptions, title: "Adjust", description: "Fine-tune the image appearance.", hint: '<i class="bi bi-sliders me-1"></i>Adjustments are previewed live', dragMode: "move" }
+    };
+    Object.entries(tools).forEach(([key, item]) => {
+      const active = key === tool;
+      item.button.classList.toggle("btn-primary", active);
+      item.button.classList.toggle("btn-outline-secondary", !active);
+      item.button.setAttribute("aria-pressed", String(active));
+      item.panel.classList.toggle("d-none", !active);
+    });
+    const selected = tools[tool];
+    elements.optionsTitle.textContent = selected.title;
+    elements.optionsDescription.textContent = selected.description;
+    elements.canvasHint.innerHTML = selected.hint;
+    if (cropper) cropper.setDragMode(selected.dragMode);
+    elements.stage.classList.toggle("is-pan-mode", tool === "hold");
+  }
+
+  [elements.holdToolButton, elements.cropToolButton, elements.adjustToolButton].forEach(button => {
+    button.addEventListener("click", () => setActiveTool(button.dataset.tool));
+  });
+  elements.fitImageButton.addEventListener("click", () => {
+    if (cropper) { cropper.reset(); showToast("Image fitted to the preview area."); }
   });
 
   elements.aspectRatioSelect.addEventListener("change", () => {
