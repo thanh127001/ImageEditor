@@ -6,7 +6,9 @@
     fileInput: $("fileInput"), uploadPanel: $("uploadPanel"), workspace: $("workspace"),
     sourceImage: $("sourceImage"), stage: $("stage"), imageInfo: $("imageInfo"),
     dimensionsLabel: $("dimensionsLabel"), chooseImageButton: $("chooseImageButton"),
-    holdToolButton: $("holdToolButton"), cropToolButton: $("cropToolButton"), transformToolButton: $("transformToolButton"), adjustToolButton: $("adjustToolButton"),
+    holdToolButton: $("holdToolButton"), cropToolButton: $("cropToolButton"), transformToolButton: $("transformToolButton"), adjustToolButton: $("adjustToolButton"), resizeToolButton: $("resizeToolButton"),
+    resizeOptions: $("resizeOptions"), resizeWidthInput: $("resizeWidthInput"), resizeHeightInput: $("resizeHeightInput"),
+    applyResizeButton: $("applyResizeButton"), resetResizeButton: $("resetResizeButton"), unitSelect: $("unitSelect"),
     holdOptions: $("holdOptions"), cropOptions: $("cropOptions"), cropSetupOptions: $("cropSetupOptions"), cropActionButtons: $("cropActionButtons"), transformOptions: $("transformOptions"), adjustOptions: $("adjustOptions"),
     optionsTitle: $("optionsTitle"), optionsDescription: $("optionsDescription"), canvasHint: $("canvasHint"),
     fitImageButton: $("fitImageButton"),
@@ -34,6 +36,8 @@
   let flipX = 1;
   let flipY = 1;
   let currentImage = null;
+  let activeUnit = "px";
+  let resizeAspectRatio = 1;
 
   const adjustmentConfig = [
     ["brightness", "brightnessRange", "brightnessValue", "%"],
@@ -59,7 +63,8 @@
   function setEditorEnabled(enabled) {
     [elements.exportButton, elements.resetAllButton, elements.rotateLeftButton,
       elements.rotateRightButton, elements.flipHorizontalButton, elements.flipVerticalButton,
-      elements.newCropButton, elements.applyCropButton, elements.cancelCropButton].forEach(button => button.disabled = !enabled);
+      elements.newCropButton, elements.applyCropButton, elements.cancelCropButton,
+      elements.resizeWidthInput, elements.resizeHeightInput, elements.applyResizeButton, elements.resetResizeButton].forEach(button => button.disabled = !enabled);
   }
 
   function loadImage(file) {
@@ -109,6 +114,8 @@
     updateCropButtons();
     applyPreviewFilters();
     setEditorEnabled(true);
+    updateResizeUnitLabels();
+    loadResizeDimensions();
     setActiveTool("hold");
   }
 
@@ -228,6 +235,123 @@
     cropper.setDragMode("move");
   }
 
+  const unitFactors = { px: 1, in: 96, cm: 96 / 2.54, mm: 96 / 25.4 };
+
+  function pixelsToUnit(pixels) {
+    return pixels / unitFactors[activeUnit];
+  }
+
+  function unitToPixels(value) {
+    return value * unitFactors[activeUnit];
+  }
+
+  function formatDimension(value) {
+    return activeUnit === "px" ? String(Math.round(value)) : String(Number(value.toFixed(2)));
+  }
+
+  function updateResizeUnitLabels() {
+    document.querySelectorAll(".resize-unit-label").forEach(label => {
+      label.textContent = activeUnit;
+    });
+  }
+
+  function loadResizeDimensions() {
+    if (!cropper) return;
+    const width = elements.sourceImage.naturalWidth;
+    const height = elements.sourceImage.naturalHeight;
+    if (!width || !height) return;
+    resizeAspectRatio = width / height;
+    elements.resizeWidthInput.value = formatDimension(pixelsToUnit(width));
+    elements.resizeHeightInput.value = formatDimension(pixelsToUnit(height));
+    updateResizeUnitLabels();
+    updateResizeValidity();
+  }
+
+  function updateResizeValidity() {
+    const width = Number(elements.resizeWidthInput.value);
+    const height = Number(elements.resizeHeightInput.value);
+    const valid = elements.resizeWidthInput.value.trim() !== "" &&
+      elements.resizeHeightInput.value.trim() !== "" &&
+      Number.isFinite(width) && Number.isFinite(height) &&
+      width >= 1 / unitFactors[activeUnit] && height >= 1 / unitFactors[activeUnit];
+    elements.resizeWidthInput.classList.toggle("is-invalid", !valid);
+    elements.resizeHeightInput.classList.toggle("is-invalid", !valid);
+    elements.applyResizeButton.disabled = !cropper || !valid;
+    elements.resetResizeButton.disabled = !cropper;
+    return valid;
+  }
+
+  function updateResizeDimension(changed) {
+    const source = changed === "width" ? elements.resizeWidthInput : elements.resizeHeightInput;
+    const target = changed === "width" ? elements.resizeHeightInput : elements.resizeWidthInput;
+    const value = Number(source.value);
+    if (source.value.trim() !== "" && Number.isFinite(value) && value > 0) {
+      const nextValue = changed === "width" ? value / resizeAspectRatio : value * resizeAspectRatio;
+      target.value = formatDimension(nextValue);
+    }
+    updateResizeValidity();
+  }
+
+  function resetResizeDimensions() {
+    loadResizeDimensions();
+  }
+
+  function applyResize() {
+    if (!cropper || !updateResizeValidity()) return;
+    const width = Math.round(unitToPixels(Number(elements.resizeWidthInput.value)));
+    const height = Math.round(unitToPixels(Number(elements.resizeHeightInput.value)));
+    if (!width || !height || width > 16384 || height > 16384 || width * height > 100000000) {
+      showToast("The requested dimensions are too large. Choose smaller dimensions.", "warning");
+      return;
+    }
+
+    let sourceCanvas;
+    try {
+      sourceCanvas = getCroppedCanvas();
+    } catch (error) {
+      showToast(error.message || "Could not resize this image.", "danger");
+      return;
+    }
+
+    const output = document.createElement("canvas");
+    output.width = width;
+    output.height = height;
+    const context = output.getContext("2d");
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(sourceCanvas, 0, 0, width, height);
+
+    elements.applyResizeButton.disabled = true;
+    output.toBlob(blob => {
+      if (!blob) {
+        updateResizeValidity();
+        showToast("Could not resize this image. Try smaller dimensions.", "danger");
+        return;
+      }
+
+      const nextPreviewUrl = URL.createObjectURL(blob);
+      const previousPreviewUrl = previewObjectUrl;
+      if (cropper) { cropper.destroy(); cropper = null; }
+
+      elements.sourceImage.onload = () => {
+        if (previousPreviewUrl) URL.revokeObjectURL(previousPreviewUrl);
+        previewObjectUrl = nextPreviewUrl;
+        elements.dimensionsLabel.textContent =
+          elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
+        initializeCropper();
+        setActiveTool("resize");
+        loadResizeDimensions();
+        showToast("Image resized successfully.");
+      };
+      elements.sourceImage.onerror = () => {
+        URL.revokeObjectURL(nextPreviewUrl);
+        updateResizeValidity();
+        showToast("Could not load the resized image preview.", "danger");
+      };
+      elements.sourceImage.src = nextPreviewUrl;
+    }, "image/png");
+  }
+
   function filterString() {
     return [
       "brightness(" + adjustments.brightness + "%)",
@@ -306,7 +430,8 @@
       hold: { button: elements.holdToolButton, panel: elements.holdOptions, title: "Hold", description: "Click and hold the image, then drag to move around the canvas.", hint: '<i class="bi bi-hand-index-thumb me-1"></i>Click and drag to pan · Scroll to zoom' },
       crop: { button: elements.cropToolButton, panel: elements.cropOptions, title: "Crop", description: "Choose a crop ratio and adjust the crop frame. You can also drag the image to reposition it.", hint: '<i class="bi bi-crop me-1"></i>Drag the crop frame to resize or move it · Drag outside the frame to pan' },
       transform: { button: elements.transformToolButton, panel: elements.transformOptions, title: "Transform", description: "Rotate or flip the image in the preview.", hint: '<i class="bi bi-arrow-repeat me-1"></i>Rotate or flip the image' },
-      adjust: { button: elements.adjustToolButton, panel: elements.adjustOptions, title: "Adjust", description: "Fine-tune the image appearance. You can drag the image to reposition it at any time.", hint: '<i class="bi bi-hand-index-thumb me-1"></i>Click and drag to pan · Adjustments are previewed live' }
+      adjust: { button: elements.adjustToolButton, panel: elements.adjustOptions, title: "Adjust", description: "Fine-tune the image appearance. You can drag the image to reposition it at any time.", hint: '<i class="bi bi-hand-index-thumb me-1"></i>Click and drag to pan · Adjustments are previewed live' },
+      resize: { button: elements.resizeToolButton, panel: elements.resizeOptions, title: "Resize", description: "Change the image dimensions while keeping its original aspect ratio.", hint: '<i class="bi bi-arrows-angle-expand me-1"></i>Resize the image while preserving its aspect ratio' }
     };
     if (tool !== "crop" && cropSelectionActive) {
       cancelCrop();
@@ -327,9 +452,30 @@
     elements.stage.classList.toggle("is-crop-mode", tool === "crop" && cropSelectionActive);
   }
 
-  [elements.holdToolButton, elements.cropToolButton, elements.transformToolButton, elements.adjustToolButton].forEach(button => {
+  [elements.holdToolButton, elements.cropToolButton, elements.transformToolButton, elements.adjustToolButton, elements.resizeToolButton].forEach(button => {
     button.addEventListener("click", () => setActiveTool(button.dataset.tool));
   });
+  elements.resizeToolButton.addEventListener("click", () => {
+    setActiveTool("resize");
+    loadResizeDimensions();
+  });
+  [elements.resizeWidthInput, elements.resizeHeightInput].forEach((input, index) => {
+    input.addEventListener("input", () => updateResizeDimension(index === 0 ? "width" : "height"));
+    input.addEventListener("change", () => {
+      if (input.value.trim() === "" || !Number.isFinite(Number(input.value)) || Number(input.value) <= 0) {
+        loadResizeDimensions();
+      }
+      updateResizeValidity();
+    });
+  });
+  elements.applyResizeButton.addEventListener("click", applyResize);
+  elements.resetResizeButton.addEventListener("click", resetResizeDimensions);
+  elements.unitSelect.addEventListener("change", () => {
+    activeUnit = elements.unitSelect.value;
+    updateResizeUnitLabels();
+    if (cropper) loadResizeDimensions();
+  });
+
   elements.fitImageButton.addEventListener("click", () => {
     if (cropper) { cropper.reset(); showToast("Image fitted to the preview area."); }
   });
