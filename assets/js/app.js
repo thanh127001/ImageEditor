@@ -117,6 +117,18 @@
 
   function startNewCrop() {
     if (!cropper || cropSelectionActive) return;
+
+    // Recenter the image without changing its rendered size (zoom level).
+    // The crop box is created only after the image has been repositioned, so
+    // its initial geometry is anchored to the image's new centered position.
+    const canvasData = cropper.getCanvasData();
+    const containerData = cropper.getContainerData();
+    cropper.setCanvasData({
+      ...canvasData,
+      left: (containerData.width - canvasData.width) / 2,
+      top: (containerData.height - canvasData.height) / 2
+    });
+
     const ratio = Number(elements.aspectRatioSelect.value);
     cropper.setAspectRatio(Number.isNaN(ratio) ? NaN : ratio);
     cropper.crop();
