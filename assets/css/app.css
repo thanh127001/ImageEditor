@@ -22,7 +22,7 @@ body { background: var(--bs-tertiary-bg); }
 .adjust-control { margin-bottom:1.15rem; }
 .adjust-control output { color:var(--bs-secondary-color); font-variant-numeric:tabular-nums; }
 .adjust-control .form-range { margin-top:0; }
-#holdToolButton[aria-pressed="true"],#cropToolButton[aria-pressed="true"],#adjustToolButton[aria-pressed="true"] { color:#fff; background:var(--bs-primary); border-color:var(--bs-primary); }
+#holdToolButton[aria-pressed="true"],#cropToolButton[aria-pressed="true"],#transformToolButton[aria-pressed="true"],#adjustToolButton[aria-pressed="true"] { color:#fff; background:var(--bs-primary); border-color:var(--bs-primary); }
 @media (min-width:992px) {
   #workspace { min-height:600px; }
   .workspace-row { flex:1 1 auto; }
