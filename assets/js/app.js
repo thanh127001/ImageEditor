@@ -154,7 +154,10 @@
     elements.aspectRatioSelect.value = preset;
     elements.keepCropRatio.checked = keepRatio;
     updateKeepRatioControl();
-    if (cropper && cropSelectionActive) cropper.setAspectRatio(getCropAspectRatio());
+    if (cropper && cropSelectionActive) {
+      cropper.setAspectRatio(getCropAspectRatio());
+      setLargestCropBox();
+    }
     updateCropRatioValidity();
   }
 
