@@ -17,6 +17,8 @@ body { background: var(--bs-tertiary-bg); }
 .image-stage { min-height:420px; height:min(68vh,760px); position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; background-color:#e9ecef; background-image:linear-gradient(45deg,#dfe3e7 25%,transparent 25%),linear-gradient(-45deg,#dfe3e7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#dfe3e7 75%),linear-gradient(-45deg,transparent 75%,#dfe3e7 75%); background-size:24px 24px; background-position:0 0,0 12px,12px -12px,-12px 0; }
 .image-stage img { display:block; max-width:100%; }
 .cropper-container { max-width:100%; }
+.image-stage:not(.is-crop-mode) .cropper-crop-box,
+.image-stage:not(.is-crop-mode) .cropper-modal { display:none !important; }
 .adjust-control { margin-bottom:1.15rem; }
 .adjust-control output { color:var(--bs-secondary-color); font-variant-numeric:tabular-nums; }
 .adjust-control .form-range { margin-top:0; }
