@@ -27,6 +27,7 @@
   let cropper = null;
   let originalFileName = "image";
   let objectUrl = null;
+  let previewObjectUrl = null;
   let flipX = 1;
   let flipY = 1;
   let currentImage = null;
@@ -64,6 +65,7 @@
       return;
     }
     if (objectUrl) URL.revokeObjectURL(objectUrl);
+    if (previewObjectUrl) { URL.revokeObjectURL(previewObjectUrl); previewObjectUrl = null; }
     if (cropper) { cropper.destroy(); cropper = null; }
     objectUrl = URL.createObjectURL(file);
     currentImage = file;
@@ -79,15 +81,7 @@
       adjustments = { ...adjustmentDefaults };
       updateAdjustmentControls();
       flipX = 1; flipY = 1;
-      cropper = new Cropper(elements.sourceImage, {
-        viewMode: 1, dragMode: "move", autoCropArea: 0.9,
-        responsive: true, restore: false, background: false,
-        guides: true, center: true, highlight: true, movable: true,
-        zoomable: true, rotatable: true, scalable: true,
-        checkOrientation: true
-      });
-      setEditorEnabled(true);
-      setActiveTool("hold");
+      initializeCropper();
     };
     elements.sourceImage.onerror = () => showToast("This image could not be opened by your browser.", "danger");
     elements.sourceImage.src = objectUrl;
@@ -97,6 +91,19 @@
     if (bytes < 1024) return bytes + " B";
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
     return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  function initializeCropper() {
+    cropper = new Cropper(elements.sourceImage, {
+      viewMode: 1, dragMode: "move", autoCropArea: 0.9,
+      responsive: true, restore: false, background: false,
+      guides: true, center: true, highlight: true, movable: true,
+      zoomable: true, rotatable: true, scalable: true,
+      checkOrientation: true
+    });
+    applyPreviewFilters();
+    setEditorEnabled(true);
+    setActiveTool("hold");
   }
 
   function filterString() {
@@ -222,11 +229,52 @@
   });
   elements.applyCropButton.addEventListener("click", () => {
     if (!cropper) return;
-    const data = cropper.getData(true);
-    const width = Math.round(data.width);
-    const height = Math.round(data.height);
-    elements.dimensionsLabel.textContent = width + " × " + height + " px (crop area)";
-    showToast("Crop area selected. The crop is applied when you export.");
+
+    let canvas;
+    try {
+      canvas = cropper.getCroppedCanvas({
+        imageSmoothingEnabled: true,
+        imageSmoothingQuality: "high",
+        maxWidth: 16384,
+        maxHeight: 16384
+      });
+    } catch (error) {
+      showToast(error.message || "Could not crop this image.", "danger");
+      return;
+    }
+
+    if (!canvas) {
+      showToast("Could not crop this image.", "danger");
+      return;
+    }
+
+    elements.applyCropButton.disabled = true;
+    canvas.toBlob(blob => {
+      if (!blob) {
+        elements.applyCropButton.disabled = false;
+        showToast("Could not apply the crop. Try a smaller image.", "danger");
+        return;
+      }
+
+      const nextPreviewUrl = URL.createObjectURL(blob);
+      const previousPreviewUrl = previewObjectUrl;
+      if (cropper) { cropper.destroy(); cropper = null; }
+
+      elements.sourceImage.onload = () => {
+        if (previousPreviewUrl) URL.revokeObjectURL(previousPreviewUrl);
+        previewObjectUrl = nextPreviewUrl;
+        elements.dimensionsLabel.textContent =
+          elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
+        initializeCropper();
+        showToast("Crop applied to the preview.");
+      };
+      elements.sourceImage.onerror = () => {
+        URL.revokeObjectURL(nextPreviewUrl);
+        elements.applyCropButton.disabled = false;
+        showToast("Could not load the cropped image preview.", "danger");
+      };
+      elements.sourceImage.src = nextPreviewUrl;
+    }, "image/png");
   });
 
   adjustmentConfig.forEach(([key, inputId, outputId, unit]) => {
@@ -240,13 +288,32 @@
 
   elements.resetAllButton.addEventListener("click", () => {
     if (!cropper) return;
+
+    const resetState = () => {
+      elements.aspectRatioSelect.value = "NaN";
+      flipX = 1; flipY = 1;
+      resetAdjustments();
+      elements.dimensionsLabel.textContent =
+        elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
+      initializeCropper();
+      showToast("Edits have been reset.");
+    };
+
+    if (previewObjectUrl) {
+      const appliedPreviewUrl = previewObjectUrl;
+      if (cropper) { cropper.destroy(); cropper = null; }
+      elements.sourceImage.onload = () => {
+        URL.revokeObjectURL(appliedPreviewUrl);
+        previewObjectUrl = null;
+        resetState();
+      };
+      elements.sourceImage.src = objectUrl;
+      return;
+    }
+
     cropper.reset();
-    elements.aspectRatioSelect.value = "NaN";
     cropper.setAspectRatio(NaN);
-    flipX = 1; flipY = 1;
-    resetAdjustments();
-    elements.dimensionsLabel.textContent = elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
-    showToast("Edits have been reset.");
+    resetState();
   });
 
   const exportModal = new bootstrap.Modal(elements.exportModal);
@@ -300,5 +367,6 @@
 
   window.addEventListener("beforeunload", () => {
     if (objectUrl) URL.revokeObjectURL(objectUrl);
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
   });
 })();
