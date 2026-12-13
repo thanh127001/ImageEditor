@@ -6,8 +6,8 @@
     fileInput: $("fileInput"), uploadPanel: $("uploadPanel"), workspace: $("workspace"),
     sourceImage: $("sourceImage"), stage: $("stage"), imageInfo: $("imageInfo"),
     dimensionsLabel: $("dimensionsLabel"), chooseImageButton: $("chooseImageButton"),
-    holdToolButton: $("holdToolButton"), cropToolButton: $("cropToolButton"), adjustToolButton: $("adjustToolButton"),
-    holdOptions: $("holdOptions"), cropOptions: $("cropOptions"), adjustOptions: $("adjustOptions"),
+    holdToolButton: $("holdToolButton"), cropToolButton: $("cropToolButton"), transformToolButton: $("transformToolButton"), adjustToolButton: $("adjustToolButton"),
+    holdOptions: $("holdOptions"), cropOptions: $("cropOptions"), transformOptions: $("transformOptions"), adjustOptions: $("adjustOptions"),
     optionsTitle: $("optionsTitle"), optionsDescription: $("optionsDescription"), canvasHint: $("canvasHint"),
     fitImageButton: $("fitImageButton"),
     replaceImageButton: $("replaceImageButton"), exportButton: $("exportButton"),
@@ -313,6 +313,7 @@
     const tools = {
       hold: { button: elements.holdToolButton, panel: elements.holdOptions, title: "Hold", description: "Click and hold the image, then drag to move around the canvas.", hint: '<i class="bi bi-hand-index-thumb me-1"></i>Click and drag to pan · Scroll to zoom' },
       crop: { button: elements.cropToolButton, panel: elements.cropOptions, title: "Crop", description: "Choose a crop ratio and adjust the crop frame. You can also drag the image to reposition it.", hint: '<i class="bi bi-crop me-1"></i>Drag the crop frame to resize or move it · Drag outside the frame to pan' },
+      transform: { button: elements.transformToolButton, panel: elements.transformOptions, title: "Transform", description: "Rotate or flip the image in the preview.", hint: '<i class="bi bi-arrow-repeat me-1"></i>Rotate or flip the image' },
       adjust: { button: elements.adjustToolButton, panel: elements.adjustOptions, title: "Adjust", description: "Fine-tune the image appearance. You can drag the image to reposition it at any time.", hint: '<i class="bi bi-hand-index-thumb me-1"></i>Click and drag to pan · Adjustments are previewed live' }
     };
     if (tool !== "crop" && cropSelectionActive) {
@@ -334,7 +335,7 @@
     elements.stage.classList.toggle("is-crop-mode", tool === "crop" && cropSelectionActive);
   }
 
-  [elements.holdToolButton, elements.cropToolButton, elements.adjustToolButton].forEach(button => {
+  [elements.holdToolButton, elements.cropToolButton, elements.transformToolButton, elements.adjustToolButton].forEach(button => {
     button.addEventListener("click", () => setActiveTool(button.dataset.tool));
   });
   elements.fitImageButton.addEventListener("click", () => {
