@@ -43,10 +43,12 @@
             <button id="cropToolButton" class="btn btn-outline-secondary" type="button" data-tool="crop" aria-pressed="false"><i class="bi bi-crop me-2"></i>Crop</button>
             <button id="transformToolButton" class="btn btn-outline-secondary" type="button" data-tool="transform" aria-pressed="false"><i class="bi bi-arrow-repeat me-2"></i>Transform</button>
             <button id="adjustToolButton" class="btn btn-outline-secondary" type="button" data-tool="adjust" aria-pressed="false"><i class="bi bi-sliders me-2"></i>Adjust</button>
+            <button id="resizeToolButton" class="btn btn-outline-secondary" type="button" data-tool="resize" aria-pressed="false"><i class="bi bi-arrows-angle-expand me-2"></i>Resize</button>
           </div>
           <div class="vr mx-1 d-none d-sm-block"></div>
           <button id="replaceImageButton" class="btn btn-outline-secondary" type="button"><i class="bi bi-image me-1"></i>Replace</button>
-          <button id="resetAllButton" class="btn btn-outline-secondary ms-auto" type="button" disabled><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>
+          <button id="settingsButton" class="btn btn-outline-secondary ms-auto" type="button" data-bs-toggle="modal" data-bs-target="#settingsModal"><i class="bi bi-gear me-1"></i>Settings</button>
+          <button id="resetAllButton" class="btn btn-outline-secondary" type="button" disabled><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>
           <button id="exportButton" class="btn btn-primary" type="button" disabled><i class="bi bi-download me-1"></i>Export</button>
         </div>
 
@@ -65,6 +67,25 @@
                 </div>
                 <p class="small text-body-secondary">Drag inside the preview to move the image. Use your mouse wheel or trackpad to zoom.</p>
                 <button id="fitImageButton" class="btn btn-outline-secondary btn-sm w-100" type="button">Fit image to view</button>
+              </section>
+
+              <section id="resizeOptions" class="tool-options p-3 d-none">
+                <h3 class="small fw-semibold mb-3">Resize</h3>
+                <div class="row g-2 mb-3">
+                  <div class="col-6">
+                    <label for="resizeWidthInput" class="form-label small mb-1">Width (<span class="resize-unit-label">px</span>)</label>
+                    <input id="resizeWidthInput" class="form-control form-control-sm" type="number" min="1" step="any" inputmode="decimal" disabled>
+                  </div>
+                  <div class="col-6">
+                    <label for="resizeHeightInput" class="form-label small mb-1">Height (<span class="resize-unit-label">px</span>)</label>
+                    <input id="resizeHeightInput" class="form-control form-control-sm" type="number" min="1" step="any" inputmode="decimal" disabled>
+                  </div>
+                </div>
+                <div class="d-grid gap-2">
+                  <button id="applyResizeButton" class="btn btn-primary btn-sm" type="button" disabled><i class="bi bi-check2 me-1"></i>Apply resize</button>
+                  <button id="resetResizeButton" class="btn btn-outline-secondary btn-sm" type="button" disabled>Reset</button>
+                </div>
+                <p class="form-text mt-2 mb-0">The aspect ratio is locked automatically.</p>
               </section>
 
               <section id="cropOptions" class="tool-options p-3 d-none">
@@ -167,6 +188,30 @@
       <span>Image Editor</span><span>Images are processed locally in your browser.</span>
     </div>
   </footer>
+
+  <div class="modal fade" id="settingsModal" tabindex="-1" aria-labelledby="settingsModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="settingsModalTitle">Settings</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <label for="unitSelect" class="form-label">Measurement unit</label>
+          <select id="unitSelect" class="form-select">
+            <option value="px" selected>Pixels (px)</option>
+            <option value="in">Inches (in)</option>
+            <option value="cm">Centimeters (cm)</option>
+            <option value="mm">Millimeters (mm)</option>
+          </select>
+          <div class="form-text">Physical units use a conversion of 96 pixels per inch.</div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="modal fade" id="exportModal" tabindex="-1" aria-labelledby="exportModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
