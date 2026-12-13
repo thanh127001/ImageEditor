@@ -106,7 +106,13 @@
   }
 
   function applyPreviewFilters() {
-    elements.sourceImage.style.filter = filterString();
+    const filter = filterString();
+    elements.sourceImage.style.filter = filter;
+    if (elements.stage) {
+      elements.stage.querySelectorAll(".cropper-container img").forEach(image => {
+        image.style.filter = filter;
+      });
+    }
   }
 
   function updateAdjustmentControls() {
