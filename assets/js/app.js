@@ -507,8 +507,13 @@
 
   function recordHistory() {
     if (!cropper) return;
-    const captureId = historyCaptureId;
+
+    // Each capture gets its own version. A slower, older toBlob callback
+    // must never overwrite a newer edit in the history stack.
+    const captureId = ++historyCaptureId;
+    const adjustmentSnapshot = { ...adjustments };
     let canvas;
+
     try {
       canvas = cropper.getCroppedCanvas({
         imageSmoothingEnabled: true,
@@ -519,10 +524,12 @@
     } catch {
       return;
     }
+
     if (!canvas) return;
+
     canvas.toBlob(blob => {
       if (!blob || captureId !== historyCaptureId || !cropper) return;
-      addHistoryEntry(blob);
+      addHistoryEntry(blob, adjustmentSnapshot);
     }, "image/png");
   }
 
@@ -534,13 +541,14 @@
     elements.redoButton.disabled = true;
     const nextUrl = URL.createObjectURL(entry.blob);
     const previousPreviewUrl = previewObjectUrl;
-    historyIndex = index;
+    const previousHistoryIndex = historyIndex;
     historyCaptureId++;
     cropper.destroy();
     cropper = null;
     elements.sourceImage.onload = () => {
       if (previousPreviewUrl) URL.revokeObjectURL(previousPreviewUrl);
       previewObjectUrl = nextUrl;
+      historyIndex = index;
       adjustments = { ...entry.adjustments };
       flipX = 1;
       flipY = 1;
@@ -554,6 +562,7 @@
     };
     elements.sourceImage.onerror = () => {
       URL.revokeObjectURL(nextUrl);
+      historyIndex = previousHistoryIndex;
       updateHistoryButtons();
       showToast("Could not restore this edit.", "danger");
     };
