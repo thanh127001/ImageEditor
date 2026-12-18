@@ -438,7 +438,7 @@
         initializeCropper();
         setActiveTool("resize");
         loadResizeDimensions();
-        recordHistory();
+        addHistoryEntry(blob);
         showToast("Image resized successfully.");
       };
       elements.sourceImage.onerror = () => {
@@ -490,9 +490,18 @@
     elements.redoButton.disabled = !cropper || historyIndex < 0 || historyIndex >= editHistory.length - 1;
   }
 
+  function addHistoryEntry(blob, adjustmentState = adjustments) {
+    if (!blob) return;
+    editHistory = editHistory.slice(0, historyIndex + 1);
+    editHistory.push({ blob, adjustments: { ...adjustmentState } });
+    if (editHistory.length > 30) editHistory.shift();
+    historyIndex = editHistory.length - 1;
+    updateHistoryButtons();
+  }
+
   function recordHistory() {
     if (!cropper) return;
-    const captureId = ++historyCaptureId;
+    const captureId = historyCaptureId;
     let canvas;
     try {
       canvas = cropper.getCroppedCanvas({
@@ -507,11 +516,7 @@
     if (!canvas) return;
     canvas.toBlob(blob => {
       if (!blob || captureId !== historyCaptureId || !cropper) return;
-      editHistory = editHistory.slice(0, historyIndex + 1);
-      editHistory.push({ blob, adjustments: { ...adjustments } });
-      if (editHistory.length > 30) editHistory.shift();
-      historyIndex = editHistory.length - 1;
-      updateHistoryButtons();
+      addHistoryEntry(blob);
     }, "image/png");
   }
 
@@ -519,6 +524,8 @@
     if (!editHistory[index] || !cropper) return;
     const entry = editHistory[index];
     const wasRedo = index > historyIndex;
+    elements.undoButton.disabled = true;
+    elements.redoButton.disabled = true;
     const nextUrl = URL.createObjectURL(entry.blob);
     const previousPreviewUrl = previewObjectUrl;
     historyIndex = index;
@@ -541,6 +548,7 @@
     };
     elements.sourceImage.onerror = () => {
       URL.revokeObjectURL(nextUrl);
+      updateHistoryButtons();
       showToast("Could not restore this edit.", "danger");
     };
     elements.sourceImage.src = nextUrl;
@@ -764,7 +772,7 @@
           elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
         initializeCropper();
         setActiveTool("crop");
-        recordHistory();
+        addHistoryEntry(blob);
         showToast("Crop applied to the preview.");
       };
       elements.sourceImage.onerror = () => {
