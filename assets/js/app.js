@@ -206,7 +206,13 @@
       responsive: true, restore: false, background: false,
       guides: true, center: true, highlight: true, movable: true,
       zoomable: true, rotatable: true, scalable: true,
-      checkOrientation: true
+      checkOrientation: true,
+      // Cropper creates its visible image asynchronously. Apply CSS filters
+      // after that image exists, otherwise restored Adjust values can be
+      // correct in the controls but absent from the displayed image.
+      ready() {
+        applyPreviewFilters();
+      }
     });
     cropSelectionActive = false;
     resetCropRatio();
