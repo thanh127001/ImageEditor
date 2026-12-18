@@ -44,3 +44,7 @@ body { background: var(--bs-tertiary-bg); }
   .upload-panel { min-height:360px; }
   .editor-toolbar .btn { font-size:.875rem; }
 }
+.upload-divider { width:min(100%, 420px); }
+.upload-divider span { height:1px; flex:1; background:var(--bs-border-color); }
+.upload-url-group { width:min(100%, 520px); }
+#uploadStatus { max-width:520px; }
