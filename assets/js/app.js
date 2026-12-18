@@ -518,6 +518,7 @@
   function restoreHistory(index) {
     if (!editHistory[index] || !cropper) return;
     const entry = editHistory[index];
+    const wasRedo = index > historyIndex;
     const nextUrl = URL.createObjectURL(entry.blob);
     const previousPreviewUrl = previewObjectUrl;
     historyIndex = index;
@@ -536,7 +537,7 @@
         elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
       initializeCropper();
       updateHistoryButtons();
-      showToast(index < historyIndex ? "Redo applied." : "History restored.");
+      showToast(wasRedo ? "Redo applied." : "Undo applied.");
     };
     elements.sourceImage.onerror = () => {
       URL.revokeObjectURL(nextUrl);
@@ -783,8 +784,12 @@
       $(outputId).textContent = adjustments[key] + unit;
       applyPreviewFilters();
     });
+    $(inputId).addEventListener("change", recordHistory);
   });
-  elements.resetAdjustButton.addEventListener("click", resetAdjustments);
+  elements.resetAdjustButton.addEventListener("click", () => {
+    resetAdjustments();
+    recordHistory();
+  });
 
   function closeCurrentImage() {
     if (cropper) {
