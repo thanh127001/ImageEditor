@@ -506,7 +506,7 @@
       scaleY: imageData.scaleY == null ? 1 : imageData.scaleY,
       canvasData: cropper.getCanvasData(),
       cropSelectionActive,
-      aspectRatio: cropper.getAspectRatio(),
+      aspectRatio: getCropAspectRatio(),
       cropRatioWidth: elements.cropRatioWidth.value,
       cropRatioHeight: elements.cropRatioHeight.value,
       cropRatioPreset: elements.aspectRatioSelect.value,
