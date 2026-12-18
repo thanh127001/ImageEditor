@@ -59,6 +59,7 @@
           <button id="settingsButton" class="btn btn-outline-secondary ms-auto" type="button" data-bs-toggle="modal" data-bs-target="#settingsModal"><i class="bi bi-gear me-1"></i>Settings</button>
           <button id="resetAllButton" class="btn btn-outline-secondary" type="button" disabled><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>
           <button id="exportButton" class="btn btn-primary" type="button" disabled><i class="bi bi-download me-1"></i>Export</button>
+          <button id="closeImageButton" class="btn btn-outline-secondary" type="button" aria-label="Close image" title="Close image"><i class="bi bi-x-lg"></i></button>
         </div>
 
         <div class="workspace-row row g-3 flex-grow-1">
@@ -197,6 +198,24 @@
       <span>Image Editor</span><span>Images are processed locally in your browser.</span>
     </div>
   </footer>
+
+  <div class="modal fade" id="closeImageModal" tabindex="-1" aria-labelledby="closeImageModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="closeImageModalTitle">Close image?</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cancel"></button>
+        </div>
+        <div class="modal-body">
+          Are you sure you want to close this image and return to the image selection screen? Any changes that have not been exported will be lost.
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button id="confirmCloseImageButton" type="button" class="btn btn-danger"><i class="bi bi-x-lg me-1"></i>Close image</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="modal fade" id="settingsModal" tabindex="-1" aria-labelledby="settingsModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
