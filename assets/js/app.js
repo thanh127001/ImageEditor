@@ -506,6 +506,10 @@
       scaleY: imageData.scaleY == null ? 1 : imageData.scaleY,
       canvasData: cropper.getCanvasData(),
       cropSelectionActive,
+      aspectRatio: cropper.getAspectRatio(),
+      cropRatioWidth: elements.cropRatioWidth.value,
+      cropRatioHeight: elements.cropRatioHeight.value,
+      cropRatioPreset: elements.aspectRatioSelect.value,
       cropBoxData: cropSelectionActive ? cropper.getCropBoxData() : null
     };
   }
@@ -540,6 +544,16 @@
     cropper.scaleY(state.scaleY == null ? 1 : state.scaleY);
     if (state.canvasData) cropper.setCanvasData(state.canvasData);
 
+    // Restore the crop controls as well as the cropper geometry so the
+    // displayed values always describe the currently restored edit.
+    elements.cropRatioWidth.value = state.cropRatioWidth ?? "1";
+    elements.cropRatioHeight.value = state.cropRatioHeight ?? "1";
+    elements.aspectRatioSelect.value = state.cropRatioPreset || "custom";
+    const savedAspectRatio = Number(state.aspectRatio);
+    cropper.setAspectRatio(Number.isFinite(savedAspectRatio) && savedAspectRatio > 0
+      ? savedAspectRatio
+      : NaN);
+
     cropSelectionActive = Boolean(state.cropSelectionActive);
     if (cropSelectionActive) {
       cropper.crop();
@@ -548,6 +562,9 @@
       cropper.clear();
     }
     updateCropButtons();
+    updateResizeUnitLabels();
+    loadResizeDimensions();
+    updateAdjustmentControls();
     elements.stage.classList.toggle("is-crop-mode", cropSelectionActive);
     cropper.setDragMode("move");
   }
@@ -577,6 +594,10 @@
         elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
       initializeCropper();
       applyCropperState(entry.cropperState);
+      // Keep the visible dimension label and every tool control in sync with
+      // the restored source image and its saved editing parameters.
+      elements.dimensionsLabel.textContent =
+        elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
       historyIndex = index;
       updateHistoryButtons();
       showToast(wasRedo ? "Redo applied." : "Undo applied.");
