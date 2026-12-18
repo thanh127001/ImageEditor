@@ -50,3 +50,5 @@ body { background: var(--bs-tertiary-bg); }
 .upload-divider span { height:1px; flex:1; background:var(--bs-border-color); }
 .upload-url-group { width:min(100%, 520px); }
 #uploadStatus { max-width:520px; }
+
+#imageInfo > span + span::before { content:"·"; display:inline-block; margin:0 .75rem; color:var(--bs-secondary-color); }
