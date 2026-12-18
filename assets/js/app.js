@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const elements = {
     fileInput: $("fileInput"), uploadPanel: $("uploadPanel"), workspace: $("workspace"),
-    sourceImage: $("sourceImage"), stage: $("stage"), imageInfo: $("imageInfo"),
+    sourceImage: $("sourceImage"), stage: $("stage"), imageInfo: $("imageInfo"), toolsAside: $("toolsAside"),
     imageNameInfo: $("imageNameInfo"), imageSizeInfo: $("imageSizeInfo"), imageDimensionsInfo: $("imageDimensionsInfo"), chooseImageButton: $("chooseImageButton"),
     closeImageButton: $("closeImageButton"), closeImageModal: $("closeImageModal"),
     confirmCloseImageButton: $("confirmCloseImageButton"),
@@ -740,6 +740,7 @@
       item.button.setAttribute("aria-pressed", String(active));
       item.panel.classList.toggle("d-none", !active);
     });
+    elements.toolsAside.classList.toggle("d-none", tool === "hold");
     const selected = tools[tool];
     elements.optionsTitle.textContent = selected.title;
     elements.optionsDescription.textContent = selected.description;
