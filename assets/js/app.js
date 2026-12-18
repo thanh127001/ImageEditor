@@ -5,7 +5,7 @@
   const elements = {
     fileInput: $("fileInput"), uploadPanel: $("uploadPanel"), workspace: $("workspace"),
     sourceImage: $("sourceImage"), stage: $("stage"), imageInfo: $("imageInfo"),
-    dimensionsLabel: $("dimensionsLabel"), chooseImageButton: $("chooseImageButton"),
+    imageNameInfo: $("imageNameInfo"), imageSizeInfo: $("imageSizeInfo"), imageDimensionsInfo: $("imageDimensionsInfo"), chooseImageButton: $("chooseImageButton"),
     closeImageButton: $("closeImageButton"), closeImageModal: $("closeImageModal"),
     confirmCloseImageButton: $("confirmCloseImageButton"),
     pasteImageButton: $("pasteImageButton"), imageUrlInput: $("imageUrlInput"),
@@ -68,6 +68,24 @@
     instance.show();
   }
 
+  function truncateFileName(name, maxLength = 20) {
+    if (name.length <= maxLength) return name;
+    const available = maxLength - 3;
+    const prefixLength = Math.ceil(available / 2);
+    const suffixLength = Math.floor(available / 2);
+    return name.slice(0, prefixLength) + "..." + name.slice(-suffixLength);
+  }
+
+  function updateImageInfo() {
+    if (!currentImage) return;
+    const fileName = currentImage.name || "image";
+    elements.imageNameInfo.textContent = truncateFileName(fileName);
+    elements.imageNameInfo.title = fileName;
+    elements.imageSizeInfo.textContent = formatBytes(currentImage.size);
+    elements.imageDimensionsInfo.textContent =
+      elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
+  }
+
   function setEditorEnabled(enabled) {
     [elements.exportButton, elements.rotateLeftButton,
       elements.rotateRightButton, elements.flipHorizontalButton, elements.flipVerticalButton,
@@ -97,8 +115,7 @@
       elements.workspace.classList.remove("d-none");
       const width = elements.sourceImage.naturalWidth;
       const height = elements.sourceImage.naturalHeight;
-      elements.imageInfo.textContent = file.name + " · " + formatBytes(file.size);
-      elements.dimensionsLabel.textContent = width + " × " + height + " px";
+      updateImageInfo();
       elements.fileNameInput.value = originalFileName + "-edited";
       adjustments = { ...adjustmentDefaults };
       updateAdjustmentControls();
@@ -447,8 +464,7 @@
       elements.sourceImage.onload = () => {
         if (previousPreviewUrl) URL.revokeObjectURL(previousPreviewUrl);
         previewObjectUrl = nextPreviewUrl;
-        elements.dimensionsLabel.textContent =
-          elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
+        updateImageInfo();
         initializeCropper();
         setActiveTool("resize");
         loadResizeDimensions();
@@ -620,8 +636,7 @@
       adjustments = { ...entry.adjustments };
       cropSelectionActive = false;
       updateAdjustmentControls();
-      elements.dimensionsLabel.textContent =
-        elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
+      updateImageInfo();
       initializeCropper();
       setActiveTool(selectedTool);
       applyCropperState(entry.cropperState);
@@ -852,8 +867,7 @@
       elements.sourceImage.onload = () => {
         if (previousPreviewUrl) URL.revokeObjectURL(previousPreviewUrl);
         previewObjectUrl = nextPreviewUrl;
-        elements.dimensionsLabel.textContent =
-          elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
+        updateImageInfo();
         initializeCropper();
         setActiveTool("crop");
         addHistoryEntry(blob);
@@ -903,8 +917,10 @@
     elements.sourceImage.removeAttribute("src");
     elements.fileInput.value = "";
     elements.imageUrlInput.value = "";
-    elements.imageInfo.textContent = "";
-    elements.dimensionsLabel.textContent = "";
+    elements.imageNameInfo.textContent = "";
+    elements.imageNameInfo.removeAttribute("title");
+    elements.imageSizeInfo.textContent = "";
+    elements.imageDimensionsInfo.textContent = "";
     elements.uploadPanel.classList.remove("d-none");
     elements.workspace.classList.add("d-none");
     elements.uploadStatus.textContent = "You can also press Ctrl+V to paste an image.";
