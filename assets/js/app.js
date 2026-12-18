@@ -44,7 +44,7 @@
   let resizeAspectRatio = 1;
   let editHistory = [];
   let historyIndex = -1;
-  let historyCaptureId = 0;
+  let historySourceBlob = null;
 
   const adjustmentConfig = [
     ["brightness", "brightnessRange", "brightnessValue", "%"],
@@ -102,10 +102,11 @@
       adjustments = { ...adjustmentDefaults };
       updateAdjustmentControls();
       flipX = 1; flipY = 1;
-      editHistory = [{ blob: file, adjustments: { ...adjustmentDefaults } }];
-      historyIndex = 0;
-      historyCaptureId++;
+      historySourceBlob = file;
+      editHistory = [];
+      historyIndex = -1;
       initializeCropper();
+      addHistoryEntry();
     };
     elements.sourceImage.onerror = () => showToast("This image could not be opened by your browser.", "danger");
     elements.sourceImage.src = objectUrl;
@@ -496,41 +497,59 @@
     elements.redoButton.disabled = !cropper || historyIndex < 0 || historyIndex >= editHistory.length - 1;
   }
 
-  function addHistoryEntry(blob, adjustmentState = adjustments) {
-    if (!blob) return;
+  function captureCropperState() {
+    if (!cropper) return null;
+    const imageData = cropper.getImageData();
+    return {
+      rotate: imageData.rotate || 0,
+      scaleX: imageData.scaleX == null ? 1 : imageData.scaleX,
+      scaleY: imageData.scaleY == null ? 1 : imageData.scaleY,
+      canvasData: cropper.getCanvasData(),
+      cropSelectionActive,
+      cropBoxData: cropSelectionActive ? cropper.getCropBoxData() : null
+    };
+  }
+
+  function addHistoryEntry(newSourceBlob = null) {
+    if (!cropper) return;
+    if (newSourceBlob) historySourceBlob = newSourceBlob;
+    if (!historySourceBlob) return;
+
     editHistory = editHistory.slice(0, historyIndex + 1);
-    editHistory.push({ blob, adjustments: { ...adjustmentState } });
+    editHistory.push({
+      blob: historySourceBlob,
+      adjustments: { ...adjustments },
+      cropperState: captureCropperState()
+    });
     if (editHistory.length > 30) editHistory.shift();
     historyIndex = editHistory.length - 1;
     updateHistoryButtons();
   }
 
   function recordHistory() {
-    if (!cropper) return;
+    // Save the complete Cropper state synchronously. Rasterizing only the
+    // current crop box loses image area and transform information.
+    addHistoryEntry();
+  }
 
-    // Each capture gets its own version. A slower, older toBlob callback
-    // must never overwrite a newer edit in the history stack.
-    const captureId = ++historyCaptureId;
-    const adjustmentSnapshot = { ...adjustments };
-    let canvas;
+  function applyCropperState(state) {
+    if (!cropper || !state) return;
 
-    try {
-      canvas = cropper.getCroppedCanvas({
-        imageSmoothingEnabled: true,
-        imageSmoothingQuality: "high",
-        maxWidth: 16384,
-        maxHeight: 16384
-      });
-    } catch {
-      return;
+    cropper.rotateTo(state.rotate || 0);
+    cropper.scaleX(state.scaleX == null ? 1 : state.scaleX);
+    cropper.scaleY(state.scaleY == null ? 1 : state.scaleY);
+    if (state.canvasData) cropper.setCanvasData(state.canvasData);
+
+    cropSelectionActive = Boolean(state.cropSelectionActive);
+    if (cropSelectionActive) {
+      cropper.crop();
+      if (state.cropBoxData) cropper.setCropBoxData(state.cropBoxData);
+    } else {
+      cropper.clear();
     }
-
-    if (!canvas) return;
-
-    canvas.toBlob(blob => {
-      if (!blob || captureId !== historyCaptureId || !cropper) return;
-      addHistoryEntry(blob, adjustmentSnapshot);
-    }, "image/png");
+    updateCropButtons();
+    elements.stage.classList.toggle("is-crop-mode", cropSelectionActive);
+    cropper.setDragMode("move");
   }
 
   function restoreHistory(index) {
@@ -542,21 +561,23 @@
     const nextUrl = URL.createObjectURL(entry.blob);
     const previousPreviewUrl = previewObjectUrl;
     const previousHistoryIndex = historyIndex;
-    historyCaptureId++;
+
     cropper.destroy();
     cropper = null;
     elements.sourceImage.onload = () => {
       if (previousPreviewUrl) URL.revokeObjectURL(previousPreviewUrl);
       previewObjectUrl = nextUrl;
-      historyIndex = index;
+      historySourceBlob = entry.blob;
       adjustments = { ...entry.adjustments };
-      flipX = 1;
-      flipY = 1;
+      flipX = entry.cropperState?.scaleX == null ? 1 : entry.cropperState.scaleX;
+      flipY = entry.cropperState?.scaleY == null ? 1 : entry.cropperState.scaleY;
       cropSelectionActive = false;
       updateAdjustmentControls();
       elements.dimensionsLabel.textContent =
         elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
       initializeCropper();
+      applyCropperState(entry.cropperState);
+      historyIndex = index;
       updateHistoryButtons();
       showToast(wasRedo ? "Redo applied." : "Undo applied.");
     };
@@ -567,7 +588,6 @@
       showToast("Could not restore this edit.", "danger");
     };
     elements.sourceImage.src = nextUrl;
-    updateHistoryButtons();
   }
 
   function undoEdit() {
@@ -844,7 +864,6 @@
     adjustments = { ...adjustmentDefaults };
     editHistory = [];
     historyIndex = -1;
-    historyCaptureId++;
     updateHistoryButtons();
     flipX = 1;
     flipY = 1;
