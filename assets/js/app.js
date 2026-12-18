@@ -45,6 +45,7 @@
   let editHistory = [];
   let historyIndex = -1;
   let historySourceBlob = null;
+  let activeTool = "hold";
 
   const adjustmentConfig = [
     ["brightness", "brightnessRange", "brightnessValue", "%"],
@@ -510,6 +511,7 @@
       cropRatioWidth: elements.cropRatioWidth.value,
       cropRatioHeight: elements.cropRatioHeight.value,
       cropRatioPreset: elements.aspectRatioSelect.value,
+      activeTool,
       cropBoxData: cropSelectionActive ? cropper.getCropBoxData() : null
     };
   }
@@ -573,12 +575,35 @@
     if (!editHistory[index] || !cropper) return;
     const entry = editHistory[index];
     const wasRedo = index > historyIndex;
+    const previousHistoryIndex = historyIndex;
+    const restoreTool = entry.cropperState?.activeTool || "hold";
+
     elements.undoButton.disabled = true;
     elements.redoButton.disabled = true;
+
+    const finishRestore = () => {
+      adjustments = { ...entry.adjustments };
+      flipX = entry.cropperState?.scaleX == null ? 1 : entry.cropperState.scaleX;
+      flipY = entry.cropperState?.scaleY == null ? 1 : entry.cropperState.scaleY;
+      applyCropperState(entry.cropperState);
+      updateAdjustmentControls();
+      loadResizeDimensions();
+      setActiveTool(restoreTool);
+      historyIndex = index;
+      updateHistoryButtons();
+      showToast(wasRedo ? "Redo applied." : "Undo applied.");
+    };
+
+    // Most edits (especially Adjust) keep the same source image. Restore
+    // their state in-place: reloading the image resets the editor view/tool
+    // and can leave the adjustment controls out of sync.
+    if (entry.blob === historySourceBlob) {
+      finishRestore();
+      return;
+    }
+
     const nextUrl = URL.createObjectURL(entry.blob);
     const previousPreviewUrl = previewObjectUrl;
-    const previousHistoryIndex = historyIndex;
-
     cropper.destroy();
     cropper = null;
     elements.sourceImage.onload = () => {
@@ -586,18 +611,13 @@
       previewObjectUrl = nextUrl;
       historySourceBlob = entry.blob;
       adjustments = { ...entry.adjustments };
-      flipX = entry.cropperState?.scaleX == null ? 1 : entry.cropperState.scaleX;
-      flipY = entry.cropperState?.scaleY == null ? 1 : entry.cropperState.scaleY;
       cropSelectionActive = false;
       updateAdjustmentControls();
       elements.dimensionsLabel.textContent =
         elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
       initializeCropper();
       applyCropperState(entry.cropperState);
-      // Keep the visible dimension label and every tool control in sync with
-      // the restored source image and its saved editing parameters.
-      elements.dimensionsLabel.textContent =
-        elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
+      setActiveTool(restoreTool);
       historyIndex = index;
       updateHistoryButtons();
       showToast(wasRedo ? "Redo applied." : "Undo applied.");
@@ -680,6 +700,7 @@
   });
 
   function setActiveTool(tool) {
+    activeTool = tool;
     const tools = {
       hold: { button: elements.holdToolButton, panel: elements.holdOptions, title: "Hold", description: "Click and hold the image, then drag to move around the canvas.", hint: '<i class="bi bi-hand-index-thumb me-1"></i>Click and drag to pan · Scroll to zoom' },
       crop: { button: elements.cropToolButton, panel: elements.cropOptions, title: "Crop", description: "Choose a crop ratio and adjust the crop frame. You can also drag the image to reposition it.", hint: '<i class="bi bi-crop me-1"></i>Drag the crop frame to resize or move it · Drag outside the frame to pan' },
