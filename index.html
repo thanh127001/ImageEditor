@@ -60,7 +60,7 @@
         </div>
 
         <div class="workspace-row row g-3 flex-grow-1">
-          <aside class="col-12 col-lg-3">
+          <aside id="toolsAside" class="col-12 col-lg-3">
             <div class="tools-panel h-100">
               <div class="tools-heading p-3 border-bottom">
                 <h2 id="optionsTitle" class="h6 mb-1">Hold</h2>
@@ -174,14 +174,14 @@
             </div>
           </aside>
 
-          <div class="col-12 col-lg-9">
+          <div class="col-12 col-lg">
             <div class="canvas-panel h-100 d-flex flex-column">
               <div id="stage" class="image-stage flex-grow-1">
                 <img id="sourceImage" alt="Image being edited">
               </div>
               <div class="canvas-footer d-flex flex-wrap justify-content-between gap-2 px-3 py-2 border-top small text-body-secondary">
                 <span id="canvasHint"><i class="bi bi-hand-index-thumb me-1"></i>Hold and drag to pan · Scroll to zoom</span>
-                <div id="imageInfo" class="d-flex flex-wrap align-items-center justify-content-end gap-3 ms-auto text-end" aria-live="polite">
+                <div id="imageInfo" class="d-flex flex-wrap align-items-center justify-content-end gap-0 ms-auto text-end" aria-live="polite">
                   <span id="imageNameInfo"></span>
                   <span id="imageSizeInfo"></span>
                   <span id="imageDimensionsInfo"></span>
