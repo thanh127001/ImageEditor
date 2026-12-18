@@ -580,10 +580,8 @@
   function restoreHistory(index) {
     if (!editHistory[index] || !cropper) return;
 
-    // Switch to the neutral tool first. This must not create a history entry;
-    // the selected history version is restored only after Hold is active.
-    setActiveTool("hold");
-
+    // Undo/Redo restores edit values without changing the currently selected tool.
+    const selectedTool = activeTool;
     const entry = editHistory[index];
     const wasRedo = index > historyIndex;
     const previousHistoryIndex = historyIndex;
@@ -625,6 +623,7 @@
       elements.dimensionsLabel.textContent =
         elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
       initializeCropper();
+      setActiveTool(selectedTool);
       applyCropperState(entry.cropperState);
       historyIndex = index;
       updateHistoryButtons();
