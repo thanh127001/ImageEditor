@@ -6,6 +6,8 @@
     fileInput: $("fileInput"), uploadPanel: $("uploadPanel"), workspace: $("workspace"),
     sourceImage: $("sourceImage"), stage: $("stage"), imageInfo: $("imageInfo"),
     dimensionsLabel: $("dimensionsLabel"), chooseImageButton: $("chooseImageButton"),
+    pasteImageButton: $("pasteImageButton"), imageUrlInput: $("imageUrlInput"),
+    loadImageUrlButton: $("loadImageUrlButton"), uploadStatus: $("uploadStatus"),
     holdToolButton: $("holdToolButton"), cropToolButton: $("cropToolButton"), transformToolButton: $("transformToolButton"), adjustToolButton: $("adjustToolButton"), resizeToolButton: $("resizeToolButton"),
     resizeOptions: $("resizeOptions"), resizeWidthInput: $("resizeWidthInput"), resizeHeightInput: $("resizeHeightInput"),
     applyResizeButton: $("applyResizeButton"), resetResizeButton: $("resetResizeButton"), unitSelect: $("unitSelect"),
@@ -93,6 +95,87 @@
     };
     elements.sourceImage.onerror = () => showToast("This image could not be opened by your browser.", "danger");
     elements.sourceImage.src = objectUrl;
+  }
+
+  function setUploadStatus(message, type = "secondary") {
+    elements.uploadStatus.textContent = message;
+    elements.uploadStatus.className = "small mt-2 mb-0 text-" + type;
+  }
+
+  function loadClipboardImage(blob) {
+    if (!blob || !blob.type || !blob.type.startsWith("image/")) {
+      setUploadStatus("No image found in the clipboard. Copy an image and try again.", "warning");
+      return false;
+    }
+    const extension = blob.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
+    const file = new File([blob], "pasted-image." + extension, { type: blob.type });
+    loadImage(file);
+    return true;
+  }
+
+  async function pasteImageFromClipboard() {
+    if (!navigator.clipboard || typeof navigator.clipboard.read !== "function") {
+      setUploadStatus("Clipboard access is unavailable. Use Ctrl+V to paste an image.", "warning");
+      return;
+    }
+    elements.pasteImageButton.disabled = true;
+    setUploadStatus("Reading clipboard…");
+    try {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const imageType = item.types.find(type => type.startsWith("image/"));
+        if (imageType) {
+          const blob = await item.getType(imageType);
+          loadClipboardImage(blob);
+          return;
+        }
+      }
+      setUploadStatus("No image found in the clipboard. Copy an image and try again.", "warning");
+    } catch (error) {
+      setUploadStatus("Could not read the clipboard. Allow clipboard access or use Ctrl+V.", "danger");
+    } finally {
+      elements.pasteImageButton.disabled = false;
+    }
+  }
+
+  async function loadImageFromUrl() {
+    const value = elements.imageUrlInput.value.trim();
+    if (!value) {
+      setUploadStatus("Enter an image URL first.", "warning");
+      elements.imageUrlInput.focus();
+      return;
+    }
+
+    let url;
+    try {
+      url = new URL(value);
+      if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("Unsupported URL");
+    } catch {
+      setUploadStatus("Enter a valid HTTP or HTTPS image URL.", "warning");
+      return;
+    }
+
+    elements.loadImageUrlButton.disabled = true;
+    setUploadStatus("Loading image from URL…");
+    try {
+      const response = await fetch(url.href, { mode: "cors" });
+      if (!response.ok) throw new Error("Request failed");
+      const blob = await response.blob();
+      if (!blob.type.startsWith("image/")) throw new Error("Not an image");
+      const fileName = decodeURIComponent(url.pathname.split("/").pop() || "image")
+        .replace(/[^a-zA-Z0-9._-]+/g, "-");
+      const file = new File([blob], fileName.includes(".") ? fileName : fileName + "." + (blob.type.split("/")[1] || "png"), {
+        type: blob.type
+      });
+      loadImage(file);
+    } catch (error) {
+      setUploadStatus(
+        "Could not load this URL. The image host must allow cross-origin (CORS) access.",
+        "danger"
+      );
+    } finally {
+      elements.loadImageUrlButton.disabled = false;
+    }
   }
 
   function formatBytes(bytes) {
@@ -407,6 +490,27 @@
   }
 
   elements.chooseImageButton.addEventListener("click", () => elements.fileInput.click());
+  elements.pasteImageButton.addEventListener("click", pasteImageFromClipboard);
+  elements.loadImageUrlButton.addEventListener("click", loadImageFromUrl);
+  elements.imageUrlInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") loadImageFromUrl();
+  });
+
+  document.addEventListener("paste", event => {
+    if (elements.uploadPanel.classList.contains("d-none")) return;
+    const items = event.clipboardData && event.clipboardData.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type && item.type.startsWith("image/")) {
+        const blob = item.getAsFile();
+        if (blob) {
+          event.preventDefault();
+          loadClipboardImage(blob);
+          break;
+        }
+      }
+    }
+  });
   elements.replaceImageButton.addEventListener("click", () => elements.fileInput.click());
   elements.fileInput.addEventListener("change", event => {
     const file = event.target.files && event.target.files[0];
