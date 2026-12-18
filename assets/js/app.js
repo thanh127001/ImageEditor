@@ -576,7 +576,6 @@
     const entry = editHistory[index];
     const wasRedo = index > historyIndex;
     const previousHistoryIndex = historyIndex;
-    const restoreTool = entry.cropperState?.activeTool || "hold";
 
     elements.undoButton.disabled = true;
     elements.redoButton.disabled = true;
@@ -588,7 +587,7 @@
       applyCropperState(entry.cropperState);
       updateAdjustmentControls();
       loadResizeDimensions();
-      setActiveTool(restoreTool);
+      setActiveTool("hold");
       historyIndex = index;
       updateHistoryButtons();
       showToast(wasRedo ? "Redo applied." : "Undo applied.");
@@ -617,7 +616,7 @@
         elements.sourceImage.naturalWidth + " × " + elements.sourceImage.naturalHeight + " px";
       initializeCropper();
       applyCropperState(entry.cropperState);
-      setActiveTool(restoreTool);
+      setActiveTool("hold");
       historyIndex = index;
       updateHistoryButtons();
       showToast(wasRedo ? "Redo applied." : "Undo applied.");
