@@ -6,6 +6,8 @@
     fileInput: $("fileInput"), uploadPanel: $("uploadPanel"), workspace: $("workspace"),
     sourceImage: $("sourceImage"), stage: $("stage"), imageInfo: $("imageInfo"),
     dimensionsLabel: $("dimensionsLabel"), chooseImageButton: $("chooseImageButton"),
+    closeImageButton: $("closeImageButton"), closeImageModal: $("closeImageModal"),
+    confirmCloseImageButton: $("confirmCloseImageButton"),
     pasteImageButton: $("pasteImageButton"), imageUrlInput: $("imageUrlInput"),
     loadImageUrlButton: $("loadImageUrlButton"), uploadStatus: $("uploadStatus"),
     holdToolButton: $("holdToolButton"), cropToolButton: $("cropToolButton"), transformToolButton: $("transformToolButton"), adjustToolButton: $("adjustToolButton"), resizeToolButton: $("resizeToolButton"),
@@ -732,6 +734,51 @@
     cropper.setAspectRatio(NaN);
     resetState();
     setActiveTool("hold");
+  });
+
+  function closeCurrentImage() {
+    if (cropper) {
+      cropper.destroy();
+      cropper = null;
+    }
+
+    if (objectUrl) {
+      URL.revokeObjectURL(objectUrl);
+      objectUrl = null;
+    }
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = null;
+    }
+
+    elements.sourceImage.onload = null;
+    elements.sourceImage.onerror = null;
+    elements.sourceImage.removeAttribute("src");
+    elements.fileInput.value = "";
+    elements.imageUrlInput.value = "";
+    elements.imageInfo.textContent = "";
+    elements.dimensionsLabel.textContent = "";
+    elements.uploadPanel.classList.remove("d-none");
+    elements.workspace.classList.add("d-none");
+    elements.uploadStatus.textContent = "You can also press Ctrl+V to paste an image.";
+    elements.uploadStatus.className = "small text-body-secondary mt-2 mb-0";
+
+    adjustments = { ...adjustmentDefaults };
+    flipX = 1;
+    flipY = 1;
+    cropSelectionActive = false;
+    currentImage = null;
+    originalFileName = "image";
+    updateAdjustmentControls();
+    setEditorEnabled(false);
+    setActiveTool("hold");
+  }
+
+  const closeImageModal = new bootstrap.Modal(elements.closeImageModal);
+  elements.closeImageButton.addEventListener("click", () => closeImageModal.show());
+  elements.confirmCloseImageButton.addEventListener("click", () => {
+    closeCurrentImage();
+    closeImageModal.hide();
   });
 
   const exportModal = new bootstrap.Modal(elements.exportModal);
