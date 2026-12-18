@@ -404,7 +404,13 @@
 
     let sourceCanvas;
     try {
-      sourceCanvas = getCroppedCanvas();
+      sourceCanvas = cropper.getCroppedCanvas({
+        imageSmoothingEnabled: true,
+        imageSmoothingQuality: "high",
+        maxWidth: 16384,
+        maxHeight: 16384
+      });
+      if (!sourceCanvas) throw new Error("Could not create the image for resizing.");
     } catch (error) {
       showToast(error.message || "Could not resize this image.", "danger");
       return;
